@@ -1,0 +1,6 @@
+{
+  "name": "SignBridge AI",
+  "description": "A sophisticated accessibility suite for sign language translation, two-way conversation mode, environmental vision assistance, and emergency alerts.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,194 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    --bg-obsidian: #0B0B0D;
+    --bg-atelier: #141417;
+    --bg-elevated: #1B1B1F;
+    --bg-alabaster: #F3EFE8;
+    --bg-stone: #E7E1D6;
+    --ink-light: #F5F4F0;
+    --ink-muted: #A19FA8;
+    --ink-dark: #121215;
+    --accent-champagne: #D4A874;
+    --accent-cyan: #38BDF8;
+    --accent-emerald: #34D399;
+    --accent-crimson: #EF4444;
+    --hairline-dark: rgba(255, 255, 255, 0.09);
+    --hairline-light: rgba(18, 18, 21, 0.12);
+  }
+
+  html {
+    background-color: #0B0B0D;
+    color: #F5F4F0;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #0B0B0D;
+    color: #F5F4F0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Space Grotesk", "Inter", sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid #D4A874;
+    outline-offset: 2px;
+  }
+}
+
+.font-serif-editorial {
+  font-family: "Instrument Serif", Georgia, serif;
+}
+
+.font-display {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+}
+
+/* Architectural Atelier Surfaces */
+.atelier-panel {
+  background: linear-gradient(180deg, rgba(24, 24, 28, 0.92) 0%, rgba(16, 16, 19, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 20px 50px -24px rgba(0, 0, 0, 0.65);
+}
+
+.atelier-card {
+  background: rgba(20, 20, 23, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.atelier-card:hover {
+  background: rgba(27, 27, 32, 0.96);
+  border-color: rgba(212, 168, 116, 0.35);
+  transform: translateY(-2px);
+}
+
+.atelier-glass {
+  background: rgba(11, 11, 13, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Subtle Architectural Grid Overlay */
+.architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.architectural-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(18, 18, 21, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 18, 21, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Editorial Text Treatments */
+.editorial-gradient-text {
+  background: linear-gradient(125deg, #FFFFFF 0%, #E8C9A1 55%, #D4A874 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Scanning Line for Live Vision HUD */
+.scanning-line {
+  position: absolute;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, #D4A874 35%, #38BDF8 65%, transparent 100%);
+  box-shadow: 0 0 18px rgba(212, 168, 116, 0.45);
+  top: 0;
+  left: 0;
+  animation: scan 3.4s infinite cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 20;
+  pointer-events: none;
+}
+
+@keyframes scan {
+  0% { top: 0%; opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.9; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* Audio Waveform Bars */
+@keyframes waveform {
+  0%, 100% { height: 8px; }
+  50% { height: 26px; }
+}
+
+.wave-bar {
+  width: 3px;
+  background-color: #38BDF8;
+  border-radius: 9999px;
+  animation: waveform 1s ease-in-out infinite;
+}
+
+/* Emergency Pulse */
+@keyframes pulse-emergency {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); transform: scale(1); }
+  70% { box-shadow: 0 0 0 22px rgba(239, 68, 68, 0); transform: scale(1.015); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); transform: scale(1); }
+}
+
+.animate-pulse-emergency {
+  animation: pulse-emergency 2.2s infinite;
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .scanning-line,
+  .wave-bar,
+  .animate-pulse-emergency,
+  .animate-pulse,
+  .animate-ping,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  .atelier-card,
+  .atelier-card:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0B0D;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 168, 116, 0.45);
+}

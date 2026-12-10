@@ -1,0 +1,9 @@
+.env
+list_models.py
+__pycache__/
+**/__pycache__/
+*.pyc
+# Python virtual environments
+backend/venv/
+venv/
+.venv/
