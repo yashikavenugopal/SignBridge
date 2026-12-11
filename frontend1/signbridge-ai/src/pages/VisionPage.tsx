@@ -98,10 +98,10 @@ export const VisionPage: React.FC = () => {
   };
 
   const detectedObjects = [
-    { name: 'Exit Doorway', type: 'Door', distance: '3.1m ahead', confidence: '99.2%', icon: DoorClosed, color: 'text-emerald-400' },
-    { name: 'Information Counter', type: 'Furniture', distance: '2.0m left', confidence: '98.5%', icon: Layers, color: 'text-[#38BDF8]' },
-    { name: 'Person Walking', type: 'Obstacle', distance: '4.2m right', confidence: '97.8%', icon: User, color: 'text-[#D4A874]' },
-    { name: 'Directional Sign', type: 'Text Sign', distance: '2.5m high', confidence: '99.5%', icon: FileText, color: 'text-[#F5F4F0]' }
+    { name: 'Exit Doorway', type: 'Door', distance: '3.1m ahead', confidence: '99.2%', icon: DoorClosed, color: 'text-[#3F6E51]' },
+    { name: 'Information Counter', type: 'Furniture', distance: '2.0m left', confidence: '98.5%', icon: Layers, color: 'text-[#8C5A3C]' },
+    { name: 'Person Walking', type: 'Obstacle', distance: '4.2m right', confidence: '97.8%', icon: User, color: 'text-[#BC6C4C]' },
+    { name: 'Directional Sign', type: 'Text Sign', distance: '2.5m high', confidence: '99.5%', icon: FileText, color: 'text-[#573D32]' }
   ];
 
   return (
@@ -112,7 +112,7 @@ export const VisionPage: React.FC = () => {
       {/* Editorial Control Console */}
       <div className="atelier-panel p-4 rounded-2xl mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.16em] bg-[#D4A874]/10 border border-[#D4A874]/35 text-[#D4A874] flex items-center gap-1.5">
+          <span className="px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.16em] bg-[#EADBC8]/80 border border-[#D4A373]/50 text-[#BC6C4C] font-semibold flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" /> Spatial Vision
           </span>
 
@@ -121,8 +121,8 @@ export const VisionPage: React.FC = () => {
             aria-pressed={isCameraActive}
             className={`px-4 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer border ${
               isCameraActive
-                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                : 'bg-red-500/10 text-red-300 border-red-500/30'
+                ? 'bg-[#3F6E51]/12 text-[#3F6E51] border-[#3F6E51]/30'
+                : 'bg-[#B83B33]/12 text-[#9E2A22] border-[#B83B33]/30'
             }`}
           >
             <Camera className="w-3.5 h-3.5" />
@@ -132,7 +132,7 @@ export const VisionPage: React.FC = () => {
           <button
             onClick={handleScanRoom}
             disabled={isScanning}
-            className="px-5 py-2 rounded-full bg-[#F5F4F0] hover:bg-[#D4A874] text-[#0B0B0D] font-medium text-xs disabled:opacity-50 transition-colors flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] shadow-xs font-medium text-xs disabled:opacity-50 transition-colors flex items-center gap-2 cursor-pointer"
           >
             {isScanning ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Scan className="w-3.5 h-3.5" />}
             <span>{isScanning ? 'Analyzing Scene...' : 'Scan Room Scene'}</span>
@@ -143,22 +143,22 @@ export const VisionPage: React.FC = () => {
             aria-pressed={continuousAudio}
             className={`px-4 py-2 rounded-full border text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer ${
               continuousAudio
-                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                : 'bg-white/[0.04] text-[#A19FA8] border-white/10'
+                ? 'bg-[#3F6E51]/12 text-[#3F6E51] border-[#3F6E51]/30'
+                : 'bg-[#FAF3E8] text-[#7C6255] border-[#573D32]/15'
             }`}
           >
-            {continuousAudio ? <Volume2 className="w-3.5 h-3.5 text-emerald-400" /> : <VolumeX className="w-3.5 h-3.5" />}
+            {continuousAudio ? <Volume2 className="w-3.5 h-3.5 text-[#3F6E51]" /> : <VolumeX className="w-3.5 h-3.5" />}
             <span>{continuousAudio ? 'Auto Narrate ON' : 'Auto Narrate Muted'}</span>
           </button>
         </div>
 
         {backendError ? (
-          <span className="font-mono text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
+          <span className="font-mono text-[11px] text-[#8C5320] bg-[#D4A373]/25 border border-[#D4A373]/50 px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5" /> Fallback Mode (Local Perception)
           </span>
         ) : (
-          <div className="font-mono text-[11px] text-[#A19FA8] bg-[#0B0B0D] px-3.5 py-1.5 rounded-full border border-white/[0.08] flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
+          <div className="font-mono text-[11px] text-[#7C6255] bg-[#FAF3E8] px-3.5 py-1.5 rounded-full border border-[#573D32]/12 flex items-center gap-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#BC6C4C]" />
             <span>Gemini Vision Ready</span>
           </div>
         )}
@@ -167,7 +167,7 @@ export const VisionPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Live Vision Feed */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="relative rounded-3xl overflow-hidden border border-white/15 bg-[#070709] shadow-2xl h-[430px] sm:h-[480px]">
+          <div className="relative rounded-3xl overflow-hidden border border-[#573D32]/20 bg-[#2C1E18] shadow-[0_24px_50px_-22px_rgba(87,61,50,0.35)] h-[430px] sm:h-[480px]">
             {isCameraActive ? (
               <video
                 ref={videoRef}
@@ -177,8 +177,8 @@ export const VisionPage: React.FC = () => {
                 className="w-full h-full object-cover transform -scale-x-100"
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-[#09090B] text-[#A19FA8] space-y-3">
-                <Camera className="w-10 h-10 opacity-35" />
+              <div className="w-full h-full flex flex-col items-center justify-center bg-[#F3E8D8] text-[#7C6255] space-y-3">
+                <Camera className="w-10 h-10 opacity-45 text-[#BC6C4C]" />
                 <p className="font-mono text-xs uppercase tracking-widest">Camera Feed Off</p>
               </div>
             )}
@@ -190,28 +190,28 @@ export const VisionPage: React.FC = () => {
 
             {/* HUD Overlay */}
             <div className="absolute top-4 left-4 atelier-glass px-3.5 py-1.5 rounded-full flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#38BDF8] animate-pulse" />
-              <span className="font-mono text-[11px] text-[#F5F4F0]">Spatial Perception Active</span>
+              <span className="w-2 h-2 rounded-full bg-[#BC6C4C] animate-pulse" />
+              <span className="font-mono text-[11px] text-[#573D32] font-medium">Spatial Perception Active</span>
             </div>
 
             {/* Bounding Box Markers */}
-            <div className="absolute top-16 left-10 sm:left-20 border border-emerald-400/75 bg-emerald-950/60 backdrop-blur-sm px-3 py-1 rounded-full font-mono text-[10px] text-emerald-300">
+            <div className="absolute top-16 left-10 sm:left-20 border border-[#3F6E51]/55 bg-[#FAF3E8]/90 backdrop-blur-sm px-3 py-1 rounded-full font-mono text-[10px] text-[#3F6E51] font-medium shadow-xs">
               Doorway • 3.1m
             </div>
 
-            <div className="hidden sm:block absolute bottom-32 right-12 border border-[#D4A874]/75 bg-[#1B1813]/75 backdrop-blur-sm px-3 py-1 rounded-full font-mono text-[10px] text-[#E8C9A1]">
+            <div className="hidden sm:block absolute bottom-32 right-12 border border-[#BC6C4C]/55 bg-[#FAF3E8]/90 backdrop-blur-sm px-3 py-1 rounded-full font-mono text-[10px] text-[#BC6C4C] font-medium shadow-xs">
               Obstacle Person • 4.2m
             </div>
 
             {/* Bottom Narration Card */}
             <div className="absolute bottom-4 inset-x-4 atelier-glass p-4 sm:p-5 rounded-2xl">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="font-mono text-[10px] text-[#D4A874] uppercase tracking-[0.18em]">
+                <span className="font-mono text-[10px] text-[#BC6C4C] uppercase tracking-[0.18em] font-semibold">
                   Scene Narration
                 </span>
                 <button
                   onClick={() => speak(lastNarration)}
-                  className="p-2 rounded-full bg-[#F5F4F0] text-[#0B0B0D] hover:bg-[#D4A874] transition-colors cursor-pointer"
+                  className="p-2 rounded-full bg-[#BC6C4C] text-[#FAF3E8] hover:bg-[#A65A3C] transition-colors cursor-pointer"
                   title="Replay Audio Narration"
                   aria-label="Replay Audio Narration"
                 >
@@ -220,7 +220,7 @@ export const VisionPage: React.FC = () => {
               </div>
               <p
                 aria-live="polite"
-                className="font-display text-sm sm:text-base font-medium text-[#F5F4F0] leading-relaxed"
+                className="font-display text-sm sm:text-base font-medium text-[#573D32] leading-relaxed"
               >
                 “{lastNarration}”
               </p>
@@ -231,12 +231,12 @@ export const VisionPage: React.FC = () => {
         {/* Right Column: Detected Objects & Navigation Guidance */}
         <div className="lg:col-span-5 space-y-5">
           <div className="atelier-panel p-6 rounded-3xl space-y-4">
-            <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-              <h2 className="font-display text-base font-semibold text-[#F5F4F0] flex items-center gap-2">
-                <Eye className="w-4 h-4 text-emerald-400" />
+            <div className="flex items-center justify-between pb-4 border-b border-[#573D32]/10">
+              <h2 className="font-display text-base font-semibold text-[#573D32] flex items-center gap-2">
+                <Eye className="w-4 h-4 text-[#3F6E51]" />
                 <span>Objects &amp; Obstacles</span>
               </h2>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#3F6E51] bg-[#3F6E51]/10 border border-[#3F6E51]/25 px-2.5 py-0.5 rounded-full">
                 4 Items
               </span>
             </div>
@@ -245,20 +245,20 @@ export const VisionPage: React.FC = () => {
               {detectedObjects.map((obj, i) => (
                 <div
                   key={i}
-                  className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.07] flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-2xl bg-[#FAF3E8]/85 border border-[#573D32]/10 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] ${obj.color}`}>
+                    <div className={`p-2 rounded-xl bg-[#EADBC8]/65 border border-[#D4A373]/35 ${obj.color}`}>
                       <obj.icon className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-xs font-semibold text-[#F5F4F0]">{obj.name}</h3>
-                      <p className="font-mono text-[10px] text-[#A19FA8] mt-0.5">
+                      <h3 className="text-xs font-semibold text-[#573D32]">{obj.name}</h3>
+                      <p className="font-mono text-[10px] text-[#7C6255] mt-0.5">
                         {obj.type} • {obj.confidence}
                       </p>
                     </div>
                   </div>
-                  <span className="font-mono text-[11px] font-medium text-[#D4A874] bg-[#D4A874]/10 border border-[#D4A874]/25 px-2.5 py-1 rounded-full shrink-0">
+                  <span className="font-mono text-[11px] font-medium text-[#BC6C4C] bg-[#BC6C4C]/10 border border-[#BC6C4C]/25 px-2.5 py-1 rounded-full shrink-0">
                     {obj.distance}
                   </span>
                 </div>
@@ -267,10 +267,10 @@ export const VisionPage: React.FC = () => {
           </div>
 
           <div className="atelier-panel p-6 rounded-3xl space-y-2.5">
-            <h3 className="font-mono text-[11px] text-emerald-400 uppercase tracking-[0.16em] flex items-center gap-2">
+            <h3 className="font-mono text-[11px] text-[#3F6E51] uppercase tracking-[0.16em] font-semibold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4" /> Navigation Guidance
             </h3>
-            <p className="text-xs sm:text-sm text-[#A19FA8] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#7C6255] leading-relaxed">
               Pathway straight ahead is unblocked. Maintain current trajectory toward entrance doors.
             </p>
           </div>

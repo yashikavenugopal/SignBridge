@@ -33,10 +33,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
   const isEmergencyPage = location.pathname === '/emergency';
 
   return (
-    <div className="min-h-screen bg-[#0B0B0D] text-[#F5F4F0] flex flex-col md:flex-row font-sans">
+    <div className="min-h-screen bg-[#FAF3E8] text-[#573D32] flex flex-col md:flex-row font-sans">
       <a
         href="#workspace-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#D4A874] focus:text-[#0B0B0D] focus:text-xs focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#BC6C4C] focus:text-[#FAF3E8] focus:text-xs focus:font-semibold"
       >
         Skip to workspace
       </a>
@@ -45,9 +45,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
       <Sidebar />
 
       {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-50 bg-[#0B0B0D]/95 backdrop-blur-xl border-b border-white/[0.08] px-4 py-3 flex items-center justify-between">
+      <header className="md:hidden sticky top-0 z-50 bg-[#FAF3E8]/95 backdrop-blur-xl border-b border-[#573D32]/12 px-4 py-3 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full border border-white/15 bg-[#141417] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full border border-[#D4A373]/50 bg-[#EADBC8]/70 flex items-center justify-center">
             <img
               src={IMAGES.logo}
               alt="SignBridge AI"
@@ -55,15 +55,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
               referrerPolicy="no-referrer"
             />
           </div>
-          <span className="font-display font-semibold text-[#F5F4F0] text-base tracking-tight">
-            SignBridge <span className="text-[#D4A874] font-mono text-xs">AI</span>
+          <span className="font-display font-semibold text-[#573D32] text-base tracking-tight">
+            SignBridge <span className="text-[#BC6C4C] font-mono text-xs">AI</span>
           </span>
         </Link>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => navigate('/emergency')}
-            className="p-2 rounded-full bg-red-500/10 border border-red-500/35 text-red-400 cursor-pointer"
+            className="p-2 rounded-full bg-[#B83B33]/10 border border-[#B83B33]/35 text-[#B83B33] cursor-pointer"
             title="Emergency SOS"
             aria-label="Open Emergency SOS"
           >
@@ -73,7 +73,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? 'Close workspace menu' : 'Open workspace menu'}
-            className="p-2 rounded-full bg-white/[0.04] border border-white/10 text-[#F5F4F0] cursor-pointer"
+            className="p-2 rounded-full bg-[#EADBC8]/60 border border-[#573D32]/15 text-[#573D32] cursor-pointer"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -84,7 +84,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
       {mobileMenuOpen && (
         <nav
           aria-label="Mobile Workspace Navigation"
-          className="md:hidden fixed inset-x-0 top-[57px] z-40 bg-[#0E0E11]/98 backdrop-blur-2xl border-b border-white/10 p-4 space-y-2"
+          className="md:hidden fixed inset-x-0 top-[57px] z-40 bg-[#FAF3E8]/98 backdrop-blur-2xl border-b border-[#573D32]/15 p-4 space-y-2 shadow-lg"
         >
           {[
             { to: '/dashboard', label: 'Accessibility Hub', icon: LayoutDashboard },
@@ -98,17 +98,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
               key={item.to}
               to={item.to}
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/[0.06] text-[#F5F4F0] font-medium text-sm"
+              className="flex items-center gap-3 p-3 rounded-xl bg-[#EADBC8]/45 border border-[#573D32]/10 text-[#573D32] font-medium text-sm"
             >
-              <item.icon className="w-4 h-4 text-[#D4A874]" /> {item.label}
+              <item.icon className="w-4 h-4 text-[#BC6C4C]" /> {item.label}
             </Link>
           ))}
           <Link
             to="/emergency"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-xl bg-red-500/10 border border-red-500/35 text-red-300 font-semibold text-sm"
+            className="flex items-center gap-3 p-3 rounded-xl bg-[#B83B33]/10 border border-[#B83B33]/35 text-[#9E2A22] font-semibold text-sm"
           >
-            <ShieldAlert className="w-4 h-4 text-red-400" /> Emergency Assistance
+            <ShieldAlert className="w-4 h-4 text-[#B83B33]" /> Emergency Assistance
           </Link>
         </nav>
       )}
@@ -116,25 +116,25 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
       {/* Main Content Workspace */}
       <div className="flex-1 md:ml-72 flex flex-col min-h-screen">
         {/* Desktop Editorial Top Bar */}
-        <header className="hidden md:flex sticky top-0 z-30 bg-[#0B0B0D]/85 backdrop-blur-2xl border-b border-white/[0.08] px-8 py-4 items-center justify-between gap-6">
+        <header className="hidden md:flex sticky top-0 z-30 bg-[#FAF3E8]/90 backdrop-blur-2xl border-b border-[#573D32]/10 px-8 py-4 items-center justify-between gap-6">
           <div className="min-w-0">
-            <h1 className="font-display text-xl lg:text-2xl font-semibold text-[#F5F4F0] tracking-[-0.02em] flex items-center gap-3 truncate">
+            <h1 className="font-display text-xl lg:text-2xl font-semibold text-[#573D32] tracking-[-0.02em] flex items-center gap-3 truncate">
               <span>{title}</span>
               {isEmergencyPage && (
-                <span className="px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-[0.16em] bg-red-500/15 text-red-300 border border-red-500/40 animate-pulse">
+                <span className="px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-[0.16em] bg-[#B83B33]/12 text-[#9E2A22] border border-[#B83B33]/35 animate-pulse">
                   Critical Mode
                 </span>
               )}
             </h1>
             {description && (
-              <p className="text-xs text-[#A19FA8] mt-0.5 truncate">{description}</p>
+              <p className="text-xs text-[#7C6255] mt-0.5 truncate">{description}</p>
             )}
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
             {/* Dialect Selector */}
-            <div className="relative flex items-center gap-2 bg-[#141417] border border-white/10 rounded-full px-3.5 py-1.5 text-xs text-[#F5F4F0]">
-              <Globe className="w-3.5 h-3.5 text-[#D4A874]" />
+            <div className="relative flex items-center gap-2 bg-[#FDF9F2] border border-[#573D32]/15 rounded-full px-3.5 py-1.5 text-xs text-[#573D32] shadow-2xs">
+              <Globe className="w-3.5 h-3.5 text-[#BC6C4C]" />
               <label htmlFor="workspace-dialect" className="sr-only">
                 Sign Language Dialect
               </label>
@@ -142,61 +142,61 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
                 id="workspace-dialect"
                 value={selectedLanguage}
                 onChange={(e) => setSelectedLanguage(e.target.value)}
-                className="bg-transparent border-none text-xs font-medium text-[#F5F4F0] focus:outline-none cursor-pointer pr-1"
+                className="bg-transparent border-none text-xs font-medium text-[#573D32] focus:outline-none cursor-pointer pr-1"
               >
-                <option value="Indian Sign Language (ISL)" className="bg-[#141417]">
+                <option value="Indian Sign Language (ISL)" className="bg-[#FAF3E8] text-[#573D32]">
                   Indian Sign Language (ISL)
                 </option>
-                <option value="American Sign Language (ASL)" className="bg-[#141417]">
+                <option value="American Sign Language (ASL)" className="bg-[#FAF3E8] text-[#573D32]">
                   American Sign Language (ASL)
                 </option>
-                <option value="British Sign Language (BSL)" className="bg-[#141417]">
+                <option value="British Sign Language (BSL)" className="bg-[#FAF3E8] text-[#573D32]">
                   British Sign Language (BSL)
                 </option>
-                <option value="International Sign (ISL)" className="bg-[#141417]">
+                <option value="International Sign (ISL)" className="bg-[#FAF3E8] text-[#573D32]">
                   International Sign (ISL)
                 </option>
-                <option value="Japanese Sign Language (JSL)" className="bg-[#141417]">
+                <option value="Japanese Sign Language (JSL)" className="bg-[#FAF3E8] text-[#573D32]">
                   Japanese Sign Language (JSL)
                 </option>
               </select>
             </div>
 
             {/* Active Camera Status */}
-            <div className="hidden xl:flex items-center gap-2 bg-[#141417] border border-white/[0.08] px-3.5 py-1.5 rounded-full text-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <Camera className="w-3.5 h-3.5 text-[#A19FA8]" />
-              <span className="text-[#A19FA8] font-mono text-[11px]">1080p • 60fps</span>
+            <div className="hidden xl:flex items-center gap-2 bg-[#FDF9F2] border border-[#573D32]/12 px-3.5 py-1.5 rounded-full text-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#3F6E51] animate-pulse" />
+              <Camera className="w-3.5 h-3.5 text-[#7C6255]" />
+              <span className="text-[#7C6255] font-mono text-[11px]">1080p • 60fps</span>
             </div>
 
             {/* SOS Quick Trigger */}
             <button
               onClick={() => navigate('/emergency')}
-              className="px-4 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] text-red-300 border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 hover:border-red-400 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] text-[#9E2A22] border border-[#B83B33]/35 bg-[#B83B33]/10 hover:bg-[#B83B33]/18 hover:border-[#B83B33]/60 transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
+              <ShieldAlert className="w-3.5 h-3.5 text-[#B83B33]" />
               <span>Emergency SOS</span>
             </button>
 
             {/* Notifications */}
             <button
               aria-label="System notifications"
-              className="p-2 rounded-full bg-[#141417] border border-white/10 hover:border-[#D4A874]/40 transition-colors relative text-[#A19FA8] hover:text-[#F5F4F0] cursor-pointer"
+              className="p-2 rounded-full bg-[#FDF9F2] border border-[#573D32]/15 hover:border-[#BC6C4C]/50 transition-colors relative text-[#7C6255] hover:text-[#573D32] cursor-pointer"
             >
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-[#D4A874] rounded-full" />
+              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-[#BC6C4C] rounded-full" />
             </button>
 
             {/* Profile Avatar */}
             <Link
               to="/settings"
               aria-label="Open profile settings"
-              className="flex items-center pl-2 border-l border-white/10"
+              className="flex items-center pl-2 border-l border-[#573D32]/12"
             >
               <img
                 src={IMAGES.userAvatar}
                 alt="Demo User"
-                className="w-8 h-8 rounded-full border border-[#D4A874]/40 object-cover"
+                className="w-8 h-8 rounded-full border border-[#BC6C4C]/50 object-cover"
                 referrerPolicy="no-referrer"
               />
             </Link>

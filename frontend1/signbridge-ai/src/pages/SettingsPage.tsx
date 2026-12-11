@@ -33,9 +33,9 @@ export const SettingsPage: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-medium mb-6 flex items-center gap-2.5"
+          className="p-4 rounded-2xl bg-[#3F6E51]/12 border border-[#3F6E51]/30 text-[#2E553D] text-xs font-medium mb-6 flex items-center gap-2.5"
         >
-          <Check className="w-4 h-4 text-emerald-400" />
+          <Check className="w-4 h-4 text-[#3F6E51]" />
           <span>Preferences saved. Active translation and speech models updated.</span>
         </div>
       )}
@@ -50,21 +50,21 @@ export const SettingsPage: React.FC = () => {
                 <img
                   src={IMAGES.userAvatar}
                   alt="Demo User"
-                  className="w-16 h-16 rounded-full border-2 border-[#D4A874]/50 object-cover"
+                  className="w-16 h-16 rounded-full border-2 border-[#BC6C4C]/55 object-cover"
                   referrerPolicy="no-referrer"
                 />
                 <div>
-                  <h2 className="font-display text-xl font-semibold text-[#F5F4F0]">
+                  <h2 className="font-display text-xl font-semibold text-[#573D32]">
                     Demo User
                   </h2>
-                  <p className="text-xs text-[#A19FA8] mt-0.5">
+                  <p className="text-xs text-[#7C6255] mt-0.5">
                     Studio Profile • Active Session
                   </p>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="font-mono text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#D4A874]/10 text-[#D4A874] border border-[#D4A874]/30">
+                    <span className="font-mono text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#EADBC8]/80 text-[#BC6C4C] border border-[#D4A373]/50 font-medium">
                       Verified Profile
                     </span>
-                    <span className="font-mono text-[10px] text-[#38BDF8]">
+                    <span className="font-mono text-[10px] text-[#8C5A3C]">
                       ID: SB-892401
                     </span>
                   </div>
@@ -74,7 +74,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-6 py-3 rounded-full bg-[#F5F4F0] hover:bg-[#D4A874] text-[#0B0B0D] font-medium text-xs tracking-wide transition-colors flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                className="px-6 py-3 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] shadow-[0_8px_20px_-8px_rgba(188,108,76,0.45)] font-medium text-xs tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
               >
                 <Save className="w-4 h-4" />
                 <span>Save Preferences</span>
@@ -85,9 +85,9 @@ export const SettingsPage: React.FC = () => {
           {/* Sign Language Model Settings */}
           <Reveal delay={0.06}>
             <div className="atelier-panel p-6 sm:p-7 rounded-3xl space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-                <h3 className="font-display text-base font-semibold text-[#F5F4F0] flex items-center gap-2.5">
-                  <Globe className="w-4 h-4 text-[#D4A874]" />
+              <div className="flex items-center justify-between pb-4 border-b border-[#573D32]/10">
+                <h3 className="font-display text-base font-semibold text-[#573D32] flex items-center gap-2.5">
+                  <Globe className="w-4 h-4 text-[#BC6C4C]" />
                   <span>Sign Language Engine Preferences</span>
                 </h3>
                 <SectionEyebrow label="01" />
@@ -97,7 +97,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="space-y-2">
                   <label
                     htmlFor="settings-dialect"
-                    className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#A19FA8]"
+                    className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#7C6255]"
                   >
                     Default Sign Language Dialect
                   </label>
@@ -105,7 +105,7 @@ export const SettingsPage: React.FC = () => {
                     id="settings-dialect"
                     value={dialect}
                     onChange={(e) => setDialect(e.target.value)}
-                    className="w-full bg-[#0E0E11] border border-white/10 rounded-xl px-4 py-3 text-xs text-[#F5F4F0] focus:outline-none focus:border-[#D4A874]"
+                    className="w-full bg-[#FAF3E8] border border-[#573D32]/15 rounded-xl px-4 py-3 text-xs text-[#573D32] focus:outline-none focus:border-[#BC6C4C]"
                   >
                     <option value="Indian Sign Language (ISL)">Indian Sign Language (ISL)</option>
                     <option value="American Sign Language (ASL)">American Sign Language (ASL)</option>
@@ -118,7 +118,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="space-y-2">
                   <label
                     htmlFor="settings-confidence"
-                    className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#A19FA8]"
+                    className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#7C6255]"
                   >
                     Minimum Confidence Match
                   </label>
@@ -126,7 +126,7 @@ export const SettingsPage: React.FC = () => {
                     id="settings-confidence"
                     value={confidenceThreshold}
                     onChange={(e) => setConfidenceThreshold(e.target.value)}
-                    className="w-full bg-[#0E0E11] border border-white/10 rounded-xl px-4 py-3 text-xs text-[#F5F4F0] focus:outline-none focus:border-[#D4A874]"
+                    className="w-full bg-[#FAF3E8] border border-[#573D32]/15 rounded-xl px-4 py-3 text-xs text-[#573D32] focus:outline-none focus:border-[#BC6C4C]"
                   >
                     <option value="90%">90% (Higher Tolerance)</option>
                     <option value="95%">95% (Balanced Default)</option>
@@ -140,24 +140,24 @@ export const SettingsPage: React.FC = () => {
           {/* Voice Synthesis Settings */}
           <Reveal delay={0.12}>
             <div className="atelier-panel p-6 sm:p-7 rounded-3xl space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-                <h3 className="font-display text-base font-semibold text-[#F5F4F0] flex items-center gap-2.5">
-                  <Volume2 className="w-4 h-4 text-emerald-400" />
+              <div className="flex items-center justify-between pb-4 border-b border-[#573D32]/10">
+                <h3 className="font-display text-base font-semibold text-[#573D32] flex items-center gap-2.5">
+                  <Volume2 className="w-4 h-4 text-[#3F6E51]" />
                   <span>Speech Synthesis Preferences</span>
                 </h3>
                 <SectionEyebrow label="02" />
               </div>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08]">
+                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-[#FAF3E8]/85 border border-[#573D32]/12">
                   <div>
                     <label
                       htmlFor="settings-autospeak"
-                      className="text-sm font-medium text-[#F5F4F0] block cursor-pointer"
+                      className="text-sm font-medium text-[#573D32] block cursor-pointer"
                     >
                       Auto-Speak Gesture Translations
                     </label>
-                    <p className="text-xs text-[#A19FA8] mt-0.5">
+                    <p className="text-xs text-[#7C6255] mt-0.5">
                       Automatically convert confirmed sign gestures into voice audio output
                     </p>
                   </div>
@@ -166,7 +166,7 @@ export const SettingsPage: React.FC = () => {
                     type="checkbox"
                     checked={autoSpeak}
                     onChange={(e) => setAutoSpeak(e.target.checked)}
-                    className="w-5 h-5 accent-[#D4A874] cursor-pointer shrink-0"
+                    className="w-5 h-5 accent-[#BC6C4C] cursor-pointer shrink-0"
                   />
                 </div>
 
@@ -174,7 +174,7 @@ export const SettingsPage: React.FC = () => {
                   <div className="space-y-2">
                     <label
                       htmlFor="settings-speed"
-                      className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#A19FA8]"
+                      className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#7C6255]"
                     >
                       Speech Speed
                     </label>
@@ -182,7 +182,7 @@ export const SettingsPage: React.FC = () => {
                       id="settings-speed"
                       value={voiceSpeed}
                       onChange={(e) => setVoiceSpeed(e.target.value)}
-                      className="w-full bg-[#0E0E11] border border-white/10 rounded-xl px-4 py-3 text-xs text-[#F5F4F0] focus:outline-none focus:border-[#D4A874]"
+                      className="w-full bg-[#FAF3E8] border border-[#573D32]/15 rounded-xl px-4 py-3 text-xs text-[#573D32] focus:outline-none focus:border-[#BC6C4C]"
                     >
                       <option value="0.8x (Slower)">0.8x (Slower)</option>
                       <option value="1.0x (Normal)">1.0x (Normal)</option>
@@ -193,7 +193,7 @@ export const SettingsPage: React.FC = () => {
                   <div className="space-y-2">
                     <label
                       htmlFor="settings-haptics"
-                      className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#A19FA8]"
+                      className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#7C6255]"
                     >
                       Haptic Feedback
                     </label>
@@ -201,7 +201,7 @@ export const SettingsPage: React.FC = () => {
                       id="settings-haptics"
                       value={haptics}
                       onChange={(e) => setHaptics(e.target.value)}
-                      className="w-full bg-[#0E0E11] border border-white/10 rounded-xl px-4 py-3 text-xs text-[#F5F4F0] focus:outline-none focus:border-[#D4A874]"
+                      className="w-full bg-[#FAF3E8] border border-[#573D32]/15 rounded-xl px-4 py-3 text-xs text-[#573D32] focus:outline-none focus:border-[#BC6C4C]"
                     >
                       <option value="Light">Light Vibration</option>
                       <option value="Medium">Medium Vibration</option>
@@ -218,23 +218,23 @@ export const SettingsPage: React.FC = () => {
         <div className="lg:col-span-4 space-y-6">
           <Reveal delay={0.08}>
             <div className="atelier-panel p-6 rounded-3xl space-y-4">
-              <h3 className="font-display text-sm font-semibold text-[#F5F4F0] flex items-center gap-2">
-                <Cpu className="w-4 h-4 text-[#D4A874]" />
+              <h3 className="font-display text-sm font-semibold text-[#573D32] flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-[#BC6C4C]" />
                 <span>Hardware Engine Status</span>
               </h3>
 
               <div className="space-y-2.5 font-mono text-xs">
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.06] flex justify-between items-center">
-                  <span className="text-[#A19FA8]">Model Engine</span>
-                  <span className="text-[#F5F4F0] font-medium">Gemini 2.5 Flash</span>
+                <div className="p-3.5 rounded-xl bg-[#FAF3E8]/85 border border-[#573D32]/10 flex justify-between items-center">
+                  <span className="text-[#7C6255]">Model Engine</span>
+                  <span className="text-[#573D32] font-medium">Gemini 2.5 Flash</span>
                 </div>
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.06] flex justify-between items-center">
-                  <span className="text-[#A19FA8]">Pose Framework</span>
-                  <span className="text-emerald-400 font-medium">MediaPipe v0.10</span>
+                <div className="p-3.5 rounded-xl bg-[#FAF3E8]/85 border border-[#573D32]/10 flex justify-between items-center">
+                  <span className="text-[#7C6255]">Pose Framework</span>
+                  <span className="text-[#3F6E51] font-medium">MediaPipe v0.10</span>
                 </div>
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.06] flex justify-between items-center">
-                  <span className="text-[#A19FA8]">Data Privacy</span>
-                  <span className="text-[#D4A874] font-medium">Zero-Retention</span>
+                <div className="p-3.5 rounded-xl bg-[#FAF3E8]/85 border border-[#573D32]/10 flex justify-between items-center">
+                  <span className="text-[#7C6255]">Data Privacy</span>
+                  <span className="text-[#BC6C4C] font-medium">Zero-Retention</span>
                 </div>
               </div>
             </div>
@@ -242,11 +242,11 @@ export const SettingsPage: React.FC = () => {
 
           <Reveal delay={0.14}>
             <div className="atelier-panel p-6 rounded-3xl space-y-3">
-              <h3 className="font-display text-sm font-semibold text-[#F5F4F0] flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <h3 className="font-display text-sm font-semibold text-[#573D32] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#3F6E51]" />
                 <span>Security &amp; Privacy</span>
               </h3>
-              <p className="text-xs text-[#A19FA8] leading-relaxed">
+              <p className="text-xs text-[#7C6255] leading-relaxed">
                 Video feeds and microphone streams are processed directly on-device in real time. No raw video footage is ever recorded or stored to external servers.
               </p>
             </div>

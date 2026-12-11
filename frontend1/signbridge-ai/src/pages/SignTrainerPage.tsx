@@ -56,7 +56,7 @@ export const SignTrainerPage: React.FC = () => {
     const ctx = canvas.getContext('2d')!;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!lastLandmarks?.length) return;
-    ctx.strokeStyle = tab === 'words' ? '#D4A874' : '#38BDF8';
+    ctx.strokeStyle = tab === 'words' ? '#D4A373' : '#BC6C4C';
     ctx.lineWidth = 2.5;
     CONNECTIONS.forEach(([i, j]) => {
       const a = lastLandmarks[i], b = lastLandmarks[j];
@@ -66,7 +66,7 @@ export const SignTrainerPage: React.FC = () => {
       ctx.stroke();
     });
     lastLandmarks.forEach(p => {
-      ctx.fillStyle = tab === 'words' ? '#F5F4F0' : '#D4A874';
+      ctx.fillStyle = tab === 'words' ? '#BC6C4C' : '#FAF3E8';
       ctx.beginPath();
       ctx.arc((1 - p.x) * canvas.width, p.y * canvas.height, 4, 0, 2 * Math.PI);
       ctx.fill();
@@ -194,7 +194,7 @@ export const SignTrainerPage: React.FC = () => {
         <div
           role="tablist"
           aria-label="Training Mode"
-          className="inline-flex items-center gap-1.5 bg-[#141417] p-1.5 rounded-full border border-white/[0.08]"
+          className="inline-flex items-center gap-1.5 bg-[#EADBC8]/75 p-1.5 rounded-full border border-[#573D32]/12"
         >
           <button
             role="tab"
@@ -202,8 +202,8 @@ export const SignTrainerPage: React.FC = () => {
             onClick={() => { setTab('words'); setFeedback(null); }}
             className={`px-5 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
               tab === 'words'
-                ? 'bg-[#F5F4F0] text-[#0B0B0D]'
-                : 'text-[#A19FA8] hover:text-[#F5F4F0]'
+                ? 'bg-[#BC6C4C] text-[#FAF3E8] shadow-xs'
+                : 'text-[#7C6255] hover:text-[#573D32]'
             }`}
           >
             <Hand className="w-3.5 h-3.5" />
@@ -215,8 +215,8 @@ export const SignTrainerPage: React.FC = () => {
             onClick={() => { setTab('letters'); setFeedback(null); }}
             className={`px-5 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
               tab === 'letters'
-                ? 'bg-[#D4A874] text-[#0B0B0D]'
-                : 'text-[#A19FA8] hover:text-[#F5F4F0]'
+                ? 'bg-[#573D32] text-[#FAF3E8] shadow-xs'
+                : 'text-[#7C6255] hover:text-[#573D32]'
             }`}
           >
             <Type className="w-3.5 h-3.5" />
@@ -225,7 +225,7 @@ export const SignTrainerPage: React.FC = () => {
         </div>
 
         {hfStatus && (
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[#A19FA8] px-3.5 py-1.5 rounded-full bg-[#141417] border border-white/[0.08]">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-[#7C6255] px-3.5 py-1.5 rounded-full bg-[#FDF9F2] border border-[#573D32]/12">
             ResNet18 Baseline: {hfStatus.model_ready ? 'Ready' : 'Offline'}
           </span>
         )}
@@ -234,43 +234,43 @@ export const SignTrainerPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Camera Stream & Landmark Skeleton */}
         <div className="lg:col-span-7 space-y-5">
-          <div className="relative rounded-3xl overflow-hidden border border-white/15 bg-[#070709] shadow-2xl h-[400px] sm:h-[490px]">
+          <div className="relative rounded-3xl overflow-hidden border border-[#573D32]/20 bg-[#2C1E18] shadow-[0_24px_50px_-22px_rgba(87,61,50,0.35)] h-[400px] sm:h-[490px]">
             <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover transform -scale-x-100" />
             <canvas ref={canvasRef} width={1280} height={720} className="absolute inset-0 w-full h-full pointer-events-none" />
 
             <div className="absolute top-4 left-4 atelier-glass px-3.5 py-1.5 rounded-full flex items-center gap-2">
-              <span className={`w-2 h-2 rounded-full ${isReady ? (tab === 'words' ? 'bg-[#D4A874]' : 'bg-[#38BDF8]') : 'bg-white/30'} animate-pulse`} />
-              <span className="font-mono text-[11px] text-[#F5F4F0]">
+              <span className={`w-2 h-2 rounded-full ${isReady ? (tab === 'words' ? 'bg-[#BC6C4C]' : 'bg-[#D4A373]') : 'bg-[#7C6255]/45'} animate-pulse`} />
+              <span className="font-mono text-[11px] text-[#573D32] font-medium">
                 {isReady ? (lastLandmarks ? 'Landmarks Tracked' : 'Searching for hand...') : 'Loading MediaPipe...'}
               </span>
             </div>
 
             <div className="absolute bottom-4 inset-x-4 atelier-glass p-4 sm:p-5 rounded-2xl flex items-center justify-between gap-4 flex-wrap">
               <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] block text-[#D4A874]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] block text-[#BC6C4C] font-semibold">
                   Target {tab === 'words' ? 'Word Sign' : 'Letter'}
                 </span>
-                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#F5F4F0]">
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#573D32]">
                   {activeTarget || '—'}
                 </h2>
               </div>
 
               {tab === 'letters' && hfPrediction?.letter && (
                 <div className="text-right">
-                  <span className="font-mono text-[10px] text-[#A19FA8] uppercase tracking-wider block">
+                  <span className="font-mono text-[10px] text-[#7C6255] uppercase tracking-wider block">
                     Pretrained HF Model
                   </span>
-                  <span className="font-display text-base font-semibold text-[#E8C9A1]">
+                  <span className="font-display text-base font-semibold text-[#BC6C4C]">
                     “{hfPrediction.letter}” ({Math.round((hfPrediction.confidence || 0) * 100)}%)
                   </span>
                 </div>
               )}
 
               <div className="text-right">
-                <span className="font-mono text-[10px] text-[#A19FA8] uppercase tracking-wider block">
+                <span className="font-mono text-[10px] text-[#7C6255] uppercase tracking-wider block">
                   Hand Visibility
                 </span>
-                <span className={`font-mono text-xs font-medium ${lastLandmarks ? 'text-emerald-400' : 'text-[#A19FA8]'}`}>
+                <span className={`font-mono text-xs font-medium ${lastLandmarks ? 'text-[#3F6E51]' : 'text-[#7C6255]'}`}>
                   {lastLandmarks ? '✓ Ready to Capture' : '✗ Hand Not Found'}
                 </span>
               </div>
@@ -280,19 +280,19 @@ export const SignTrainerPage: React.FC = () => {
           {/* Model Status Card */}
           {modelStatus && (
             <div className={`atelier-panel p-5 rounded-2xl border font-mono text-xs space-y-2 ${
-              modelStatus.model_trained ? 'border-emerald-500/30' : 'border-amber-500/30'
+              modelStatus.model_trained ? 'border-[#3F6E51]/35' : 'border-[#D4A373]/55'
             }`}>
               <div className="flex items-center justify-between">
-                <span className={modelStatus.model_trained ? 'text-emerald-400 font-medium' : 'text-amber-300 font-medium'}>
+                <span className={modelStatus.model_trained ? 'text-[#3F6E51] font-medium' : 'text-[#9C5236] font-medium'}>
                   {modelStatus.model_trained ? '● Custom Model Active & Trained' : '○ Custom Model Not Trained Yet'}
                 </span>
-                <span className="text-[#A19FA8]">
-                  Total Samples: <strong className="text-[#F5F4F0]">{modelStatus.total_samples}</strong>
+                <span className="text-[#7C6255]">
+                  Total Samples: <strong className="text-[#573D32]">{modelStatus.total_samples}</strong>
                 </span>
               </div>
               {modelStatus.classes?.length > 0 && (
-                <p className="text-[11px] text-[#A19FA8] leading-relaxed">
-                  Trained Classes: <span className="text-[#F5F4F0]">{modelStatus.classes.join(', ')}</span>
+                <p className="text-[11px] text-[#7C6255] leading-relaxed">
+                  Trained Classes: <span className="text-[#573D32] font-medium">{modelStatus.classes.join(', ')}</span>
                 </p>
               )}
             </div>
@@ -304,12 +304,12 @@ export const SignTrainerPage: React.FC = () => {
           {/* Target Selector */}
           <div className="atelier-panel p-6 rounded-3xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-semibold text-[#F5F4F0]">
+              <h3 className="font-display text-base font-semibold text-[#573D32]">
                 Select {tab === 'words' ? 'Word Sign' : 'Letter (A–Z)'}
               </h3>
               <button
                 onClick={() => speak(activeTarget)}
-                className="font-mono text-[11px] uppercase tracking-wider text-[#D4A874] hover:underline flex items-center gap-1.5 cursor-pointer"
+                className="font-mono text-[11px] uppercase tracking-wider text-[#BC6C4C] hover:underline flex items-center gap-1.5 cursor-pointer font-medium"
               >
                 <Volume2 className="w-3.5 h-3.5" /> Pronounce
               </button>
@@ -326,10 +326,10 @@ export const SignTrainerPage: React.FC = () => {
                         onClick={() => { setSignName(w); setFeedback(null); speak(w); }}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
                           signName.toUpperCase() === w
-                            ? 'bg-[#F5F4F0] border-[#F5F4F0] text-[#0B0B0D]'
+                            ? 'bg-[#573D32] border-[#573D32] text-[#FAF3E8]'
                             : count >= GOAL
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                            : 'bg-white/[0.04] border-white/10 text-[#F5F4F0] hover:border-[#D4A874]/50'
+                            ? 'bg-[#3F6E51]/12 border-[#3F6E51]/30 text-[#3F6E51]'
+                            : 'bg-[#FAF3E8] border-[#573D32]/15 text-[#573D32] hover:border-[#BC6C4C]'
                         }`}
                       >
                         {w} {count >= GOAL ? '✓' : count > 0 ? `(${count})` : ''}
@@ -347,7 +347,7 @@ export const SignTrainerPage: React.FC = () => {
                     value={signName}
                     onChange={(e) => setSignName(e.target.value.toUpperCase())}
                     placeholder="Or type custom word sign..."
-                    className="w-full bg-[#0B0B0D] border border-white/10 text-[#F5F4F0] px-4 py-2.5 rounded-xl text-sm outline-none focus:border-[#D4A874]"
+                    className="w-full bg-[#FAF3E8] border border-[#573D32]/15 text-[#573D32] placeholder-[#7C6255]/60 px-4 py-2.5 rounded-xl text-sm outline-none focus:border-[#BC6C4C]"
                   />
                 </div>
               </>
@@ -361,12 +361,12 @@ export const SignTrainerPage: React.FC = () => {
                       onClick={() => { setSelectedLetter(l); setFeedback(null); speak(l); }}
                       className={`py-1.5 rounded-lg text-[11px] font-mono font-semibold border transition-all cursor-pointer ${
                         selectedLetter === l
-                          ? 'bg-[#D4A874] text-[#0B0B0D] border-[#D4A874]'
+                          ? 'bg-[#BC6C4C] text-[#FAF3E8] border-[#BC6C4C]'
                           : count >= GOAL
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                          ? 'bg-[#3F6E51]/12 text-[#3F6E51] border-[#3F6E51]/30'
                           : count > 0
-                          ? 'bg-[#D4A874]/10 text-[#E8C9A1] border-[#D4A874]/30'
-                          : 'bg-white/[0.03] text-[#A19FA8] border-white/[0.08] hover:border-white/20 hover:text-[#F5F4F0]'
+                          ? 'bg-[#D4A373]/25 text-[#573D32] border-[#D4A373]/55'
+                          : 'bg-[#FAF3E8] text-[#7C6255] border-[#573D32]/12 hover:border-[#BC6C4C]/50 hover:text-[#573D32]'
                       }`}
                     >
                       {l}{count > 0 ? `·${count}` : ''}
@@ -380,27 +380,27 @@ export const SignTrainerPage: React.FC = () => {
           {/* Progress Card */}
           <div className="atelier-panel p-6 rounded-3xl space-y-3">
             <div className="flex items-center justify-between font-mono text-xs">
-              <span className="text-[#A19FA8] uppercase tracking-wider text-[11px]">
+              <span className="text-[#7C6255] uppercase tracking-wider text-[11px]">
                 “{activeTarget}” Samples
               </span>
-              <span className={currentCount >= GOAL ? 'text-emerald-400 font-semibold' : 'text-[#F5F4F0]'}>
+              <span className={currentCount >= GOAL ? 'text-[#3F6E51] font-semibold' : 'text-[#573D32] font-medium'}>
                 {currentCount} / {GOAL}
               </span>
             </div>
-            <div className="h-2 bg-white/[0.08] rounded-full overflow-hidden">
+            <div className="h-2 bg-[#EADBC8] rounded-full overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-300"
                 style={{
                   width: `${progressPct}%`,
                   background: currentCount >= GOAL
-                    ? 'linear-gradient(90deg, #10b981, #34d399)'
+                    ? 'linear-gradient(90deg, #3F6E51, #5E9472)'
                     : tab === 'words'
-                    ? 'linear-gradient(90deg, #D4A874, #E8C9A1)'
-                    : 'linear-gradient(90deg, #38BDF8, #D4A874)',
+                    ? 'linear-gradient(90deg, #BC6C4C, #D4A373)'
+                    : 'linear-gradient(90deg, #573D32, #BC6C4C)',
                 }}
               />
             </div>
-            <p className="text-xs text-[#A19FA8] leading-relaxed">
+            <p className="text-xs text-[#7C6255] leading-relaxed">
               {currentCount >= GOAL
                 ? 'Target reached. You can collect additional variations or train the model now.'
                 : 'Hold your hand steady and vary distance or angle slightly between captures.'}
@@ -414,8 +414,8 @@ export const SignTrainerPage: React.FC = () => {
               disabled={isCapturing || !isReady}
               className={`w-full py-4 rounded-full font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 ${
                 tab === 'words'
-                  ? 'bg-[#F5F4F0] hover:bg-[#D4A874] text-[#0B0B0D]'
-                  : 'bg-[#D4A874] hover:bg-[#E8C9A1] text-[#0B0B0D]'
+                  ? 'bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] shadow-[0_10px_22px_-10px_rgba(188,108,76,0.5)]'
+                  : 'bg-[#573D32] hover:bg-[#3E2A22] text-[#FAF3E8] shadow-[0_10px_22px_-10px_rgba(87,61,50,0.45)]'
               }`}
             >
               {isCapturing ? <Loader className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
@@ -425,7 +425,7 @@ export const SignTrainerPage: React.FC = () => {
             <button
               onClick={trainModel}
               disabled={isTraining || !modelStatus || modelStatus.total_samples < 5}
-              className="w-full py-4 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 disabled:opacity-40 text-emerald-300 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-4 rounded-full bg-[#3F6E51]/12 hover:bg-[#3F6E51]/20 border border-[#3F6E51]/35 disabled:opacity-40 text-[#2E553D] font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {isTraining ? <Loader className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               <span>{isTraining ? 'Training Model...' : 'Train Custom AI Model'}</span>
@@ -438,9 +438,9 @@ export const SignTrainerPage: React.FC = () => {
               role="status"
               aria-live="polite"
               className={`p-4 rounded-2xl border text-xs flex items-start gap-2.5 ${
-                feedback.type === 'ok'  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' :
-                feedback.type === 'err' ? 'bg-red-500/10 border-red-500/30 text-red-300' :
-                'bg-[#38BDF8]/10 border-[#38BDF8]/30 text-[#38BDF8]'
+                feedback.type === 'ok'  ? 'bg-[#3F6E51]/10 border-[#3F6E51]/30 text-[#2E553D]' :
+                feedback.type === 'err' ? 'bg-[#B83B33]/10 border-[#B83B33]/30 text-[#9E2A22]' :
+                'bg-[#D4A373]/20 border-[#D4A373]/45 text-[#573D32]'
               }`}
             >
               {feedback.type === 'ok'  ? <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" /> :
@@ -451,14 +451,14 @@ export const SignTrainerPage: React.FC = () => {
           )}
 
           {trainResult && (
-            <div className="atelier-panel p-5 rounded-2xl border-emerald-500/35 font-mono text-xs space-y-2">
-              <p className="text-emerald-400 font-medium flex items-center gap-2">
+            <div className="atelier-panel p-5 rounded-2xl border-[#3F6E51]/35 font-mono text-xs space-y-2">
+              <p className="text-[#3F6E51] font-medium flex items-center gap-2">
                 <CheckCircle className="w-4 h-4" /> Custom Model Training Complete
               </p>
-              <p className="text-[#F5F4F0]">
+              <p className="text-[#573D32]">
                 Trained on {trainResult.samples} samples across {trainResult.classes.length} classes:
               </p>
-              <p className="text-[#D4A874]">{trainResult.classes.join(', ')}</p>
+              <p className="text-[#BC6C4C] font-semibold">{trainResult.classes.join(', ')}</p>
             </div>
           )}
         </div>

@@ -79,7 +79,7 @@ export const SignTranslatorPage: React.FC = () => {
     const ctx = canvas.getContext('2d')!;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!lastLandmarks?.length) return;
-    ctx.strokeStyle = translatorMode === 'words' ? '#D4A874' : '#38BDF8';
+    ctx.strokeStyle = translatorMode === 'words' ? '#D4A373' : '#BC6C4C';
     ctx.lineWidth = 2.5;
     CONNECTIONS.forEach(([i, j]) => {
       const a = lastLandmarks[i], b = lastLandmarks[j];
@@ -89,7 +89,7 @@ export const SignTranslatorPage: React.FC = () => {
       ctx.stroke();
     });
     lastLandmarks.forEach((p) => {
-      ctx.fillStyle = translatorMode === 'words' ? '#F5F4F0' : '#D4A874';
+      ctx.fillStyle = translatorMode === 'words' ? '#BC6C4C' : '#FAF3E8';
       ctx.beginPath();
       ctx.arc((1 - p.x) * canvas.width, p.y * canvas.height, 4, 0, 2 * Math.PI);
       ctx.fill();
@@ -295,7 +295,7 @@ export const SignTranslatorPage: React.FC = () => {
         <div
           role="tablist"
           aria-label="Translation Mode"
-          className="flex items-center gap-1.5 bg-[#0B0B0D] p-1.5 rounded-full border border-white/[0.08]"
+          className="flex items-center gap-1.5 bg-[#EADBC8]/75 p-1.5 rounded-full border border-[#573D32]/12"
         >
           <button
             role="tab"
@@ -303,8 +303,8 @@ export const SignTranslatorPage: React.FC = () => {
             onClick={() => { setTranslatorMode('words'); setFullSentence(''); }}
             className={`px-5 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
               translatorMode === 'words'
-                ? 'bg-[#F5F4F0] text-[#0B0B0D]'
-                : 'text-[#A19FA8] hover:text-[#F5F4F0]'
+                ? 'bg-[#BC6C4C] text-[#FAF3E8] shadow-xs'
+                : 'text-[#7C6255] hover:text-[#573D32]'
             }`}
           >
             <Hand className="w-3.5 h-3.5" />
@@ -317,8 +317,8 @@ export const SignTranslatorPage: React.FC = () => {
             onClick={() => { setTranslatorMode('letters'); setFullSentence(''); }}
             className={`px-5 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
               translatorMode === 'letters'
-                ? 'bg-[#D4A874] text-[#0B0B0D]'
-                : 'text-[#A19FA8] hover:text-[#F5F4F0]'
+                ? 'bg-[#573D32] text-[#FAF3E8] shadow-xs'
+                : 'text-[#7C6255] hover:text-[#573D32]'
             }`}
           >
             <Type className="w-3.5 h-3.5" />
@@ -333,8 +333,8 @@ export const SignTranslatorPage: React.FC = () => {
             aria-pressed={isCameraActive}
             className={`px-4 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer border ${
               isCameraActive
-                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
-                : 'bg-red-500/10 text-red-300 border-red-500/30 hover:bg-red-500/20'
+                ? 'bg-[#3F6E51]/12 text-[#3F6E51] border-[#3F6E51]/30 hover:bg-[#3F6E51]/20'
+                : 'bg-[#B83B33]/12 text-[#9E2A22] border-[#B83B33]/30 hover:bg-[#B83B33]/20'
             }`}
           >
             <Camera className="w-3.5 h-3.5" />
@@ -342,19 +342,19 @@ export const SignTranslatorPage: React.FC = () => {
           </button>
 
           {translatorMode === 'words' && !modelTrained && (
-            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-mono text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30">
+            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-mono text-[11px] text-[#8C5320] bg-[#D4A373]/25 border border-[#D4A373]/50">
               <AlertCircle className="w-3.5 h-3.5" /> Train word signs in Sign Trainer
             </span>
           )}
 
           {translatorMode === 'words' && modelTrained && (
-            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-mono text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/30">
+            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-mono text-[11px] text-[#3F6E51] bg-[#3F6E51]/10 border border-[#3F6E51]/30">
               <Wifi className="w-3.5 h-3.5" /> Word Model Active
             </span>
           )}
 
           {translatorMode === 'letters' && hfStatus && (
-            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-mono text-[11px] text-[#38BDF8] bg-[#38BDF8]/10 border border-[#38BDF8]/30">
+            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-mono text-[11px] text-[#8C5A3C] bg-[#EADBC8]/70 border border-[#D4A373]/50">
               <Wifi className="w-3.5 h-3.5" /> {hfStatus.model_ready ? 'ResNet18 Ready' : 'HF Loading'}
             </span>
           )}
@@ -365,8 +365,8 @@ export const SignTranslatorPage: React.FC = () => {
             aria-label={voiceEnabled ? 'Mute automatic speech readout' : 'Enable automatic speech readout'}
             className={`px-3.5 py-2 rounded-full border flex items-center gap-2 text-xs font-medium transition-colors cursor-pointer ${
               voiceEnabled
-                ? 'bg-[#D4A874]/15 text-[#E8C9A1] border-[#D4A874]/40'
-                : 'bg-white/[0.04] text-[#A19FA8] border-white/10'
+                ? 'bg-[#BC6C4C]/12 text-[#BC6C4C] border-[#BC6C4C]/35'
+                : 'bg-[#FAF3E8] text-[#7C6255] border-[#573D32]/15'
             }`}
           >
             {voiceEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -378,7 +378,7 @@ export const SignTranslatorPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Camera Feed Column */}
         <div className="lg:col-span-7 space-y-5">
-          <div className="relative rounded-3xl overflow-hidden border border-white/15 bg-[#070709] shadow-2xl h-[400px] sm:h-[490px]">
+          <div className="relative rounded-3xl overflow-hidden border border-[#573D32]/20 bg-[#2C1E18] shadow-[0_24px_50px_-22px_rgba(87,61,50,0.35)] h-[400px] sm:h-[490px]">
             {isCameraActive ? (
               <>
                 <video
@@ -396,8 +396,8 @@ export const SignTranslatorPage: React.FC = () => {
                 />
               </>
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-[#09090B] text-[#A19FA8] space-y-3">
-                <Camera className="w-10 h-10 opacity-35" />
+              <div className="w-full h-full flex flex-col items-center justify-center bg-[#F3E8D8] text-[#7C6255] space-y-3">
+                <Camera className="w-10 h-10 opacity-45 text-[#BC6C4C]" />
                 <p className="font-mono text-xs uppercase tracking-widest">Camera Feed Paused</p>
               </div>
             )}
@@ -406,10 +406,10 @@ export const SignTranslatorPage: React.FC = () => {
             <div className="absolute top-4 left-4 atelier-glass px-3.5 py-1.5 rounded-full flex items-center gap-2">
               <span
                 className={`w-2 h-2 rounded-full ${
-                  isReady && lastLandmarks ? 'bg-emerald-400 animate-pulse' : 'bg-white/30'
+                  isReady && lastLandmarks ? 'bg-[#3F6E51] animate-pulse' : 'bg-[#7C6255]/45'
                 }`}
               />
-              <span className="font-mono text-[11px] text-[#F5F4F0]">
+              <span className="font-mono text-[11px] text-[#573D32] font-medium">
                 {isReady
                   ? lastLandmarks
                     ? 'Hand Tracked (21-Point)'
@@ -425,8 +425,8 @@ export const SignTranslatorPage: React.FC = () => {
                   onClick={() => setLetterEngine('hf')}
                   className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-wider transition-all cursor-pointer ${
                     letterEngine === 'hf'
-                      ? 'bg-[#D4A874] text-[#0B0B0D] font-semibold'
-                      : 'text-[#A19FA8] hover:text-[#F5F4F0]'
+                      ? 'bg-[#BC6C4C] text-[#FAF3E8] font-semibold'
+                      : 'text-[#7C6255] hover:text-[#573D32]'
                   }`}
                 >
                   HF ResNet18
@@ -435,8 +435,8 @@ export const SignTranslatorPage: React.FC = () => {
                   onClick={() => setLetterEngine('custom')}
                   className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-wider transition-all cursor-pointer ${
                     letterEngine === 'custom'
-                      ? 'bg-[#F5F4F0] text-[#0B0B0D] font-semibold'
-                      : 'text-[#A19FA8] hover:text-[#F5F4F0]'
+                      ? 'bg-[#573D32] text-[#FAF3E8] font-semibold'
+                      : 'text-[#7C6255] hover:text-[#573D32]'
                   }`}
                 >
                   Custom Trained
@@ -449,12 +449,12 @@ export const SignTranslatorPage: React.FC = () => {
               {translatorMode === 'words' ? (
                 <>
                   <div>
-                    <span className="font-mono text-[10px] text-[#D4A874] uppercase tracking-[0.18em] block mb-1">
+                    <span className="font-mono text-[10px] text-[#BC6C4C] uppercase tracking-[0.18em] block mb-1 font-semibold">
                       Word Sign Prediction
                     </span>
                     <h3
                       aria-live="polite"
-                      className="font-display text-xl sm:text-2xl font-semibold text-[#F5F4F0]"
+                      className="font-display text-xl sm:text-2xl font-semibold text-[#573D32]"
                     >
                       {getActiveWordDisplay()}
                     </h3>
@@ -464,7 +464,7 @@ export const SignTranslatorPage: React.FC = () => {
                     (currentGesture.confidence || 0) >= 0.45 && (
                       <button
                         onClick={() => appendManual(currentGesture.best_match!)}
-                        className="px-4 py-2 rounded-full bg-[#F5F4F0] hover:bg-[#D4A874] text-[#0B0B0D] font-medium text-xs cursor-pointer transition-colors"
+                        className="px-4 py-2 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] font-medium text-xs cursor-pointer transition-colors"
                       >
                         Add “{currentGesture.best_match}”
                       </button>
@@ -473,12 +473,12 @@ export const SignTranslatorPage: React.FC = () => {
               ) : (
                 <>
                   <div>
-                    <span className="font-mono text-[10px] text-[#38BDF8] uppercase tracking-[0.18em] block mb-1">
+                    <span className="font-mono text-[10px] text-[#BC6C4C] uppercase tracking-[0.18em] block mb-1 font-semibold">
                       Single Letter ({letterEngine === 'hf' ? 'Hugging Face ResNet18' : 'Custom Landmark Model'})
                     </span>
                     <h3
                       aria-live="polite"
-                      className="font-display text-xl sm:text-2xl font-semibold text-[#E8C9A1]"
+                      className="font-display text-xl sm:text-2xl font-semibold text-[#573D32]"
                     >
                       {getActiveLetterDisplay()}
                     </h3>
@@ -498,7 +498,7 @@ export const SignTranslatorPage: React.FC = () => {
                             : currentGesture!.best_match!
                         )
                       }
-                      className="px-4 py-2 rounded-full bg-[#D4A874] hover:bg-[#E8C9A1] text-[#0B0B0D] font-medium text-xs cursor-pointer transition-colors"
+                      className="px-4 py-2 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] font-medium text-xs cursor-pointer transition-colors"
                     >
                       Add “{letterEngine === 'hf' ? hfPrediction?.letter : currentGesture?.best_match}”
                     </button>
@@ -511,10 +511,10 @@ export const SignTranslatorPage: React.FC = () => {
           {/* Quick Shortcuts Console */}
           <div className="atelier-panel p-5 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-[#D4A874] uppercase tracking-[0.18em]">
+              <span className="font-mono text-[10px] text-[#BC6C4C] uppercase tracking-[0.18em] font-semibold">
                 {translatorMode === 'words' ? 'Quick Word Shortcuts' : 'ASL Letter Keyboard (A–Z)'}
               </span>
-              <span className="font-mono text-[10px] text-[#A19FA8]">
+              <span className="font-mono text-[10px] text-[#7C6255]">
                 Click to append
               </span>
             </div>
@@ -524,7 +524,7 @@ export const SignTranslatorPage: React.FC = () => {
                     <button
                       key={w}
                       onClick={() => appendManual(w)}
-                      className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-[#D4A874] hover:text-[#0B0B0D] border border-white/10 text-xs font-medium text-[#F5F4F0] transition-colors cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-full bg-[#FAF3E8] hover:bg-[#BC6C4C] hover:text-[#FAF3E8] border border-[#573D32]/15 hover:border-[#BC6C4C] text-xs font-medium text-[#573D32] transition-colors cursor-pointer"
                     >
                       {w}
                     </button>
@@ -533,7 +533,7 @@ export const SignTranslatorPage: React.FC = () => {
                     <button
                       key={l}
                       onClick={() => appendManual(l)}
-                      className="w-8 h-8 rounded-lg bg-white/[0.04] hover:bg-[#D4A874] hover:text-[#0B0B0D] border border-white/10 text-xs font-mono font-semibold text-[#E8C9A1] transition-colors cursor-pointer flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-[#FAF3E8] hover:bg-[#BC6C4C] hover:text-[#FAF3E8] border border-[#573D32]/15 hover:border-[#BC6C4C] text-xs font-mono font-semibold text-[#573D32] transition-colors cursor-pointer flex items-center justify-center"
                     >
                       {l}
                     </button>
@@ -546,19 +546,19 @@ export const SignTranslatorPage: React.FC = () => {
         <div className="lg:col-span-5 flex flex-col gap-5">
           <div className="atelier-panel p-6 sm:p-7 rounded-3xl space-y-5 flex-1 flex flex-col justify-between">
             <div className="space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-                <h2 className="font-display text-base font-semibold text-[#F5F4F0] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#D4A874]" />
+              <div className="flex items-center justify-between pb-4 border-b border-[#573D32]/10">
+                <h2 className="font-display text-base font-semibold text-[#573D32] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#BC6C4C]" />
                   <span>Live Translated Stream</span>
                 </h2>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#A19FA8] bg-white/[0.04] border border-white/[0.08] px-2.5 py-1 rounded-full">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#7C6255] bg-[#EADBC8]/70 border border-[#573D32]/12 px-2.5 py-1 rounded-full">
                   {transcript.length} tokens
                 </span>
               </div>
 
               <div
                 aria-live="polite"
-                className="p-4 rounded-2xl bg-[#09090B] border border-white/[0.08] min-h-[150px] flex flex-wrap gap-2 content-start"
+                className="p-4 rounded-2xl bg-[#F3E8D8]/75 border border-[#573D32]/12 min-h-[150px] flex flex-wrap gap-2 content-start"
               >
                 {transcript.length > 0 ? (
                   transcript.map((token, i) => (
@@ -566,15 +566,15 @@ export const SignTranslatorPage: React.FC = () => {
                       key={i}
                       className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${
                         token.length === 1
-                          ? 'bg-[#D4A874]/15 text-[#E8C9A1] border-[#D4A874]/35 font-mono'
-                          : 'bg-white/[0.07] text-[#F5F4F0] border-white/15'
+                          ? 'bg-[#D4A373]/25 text-[#573D32] border-[#D4A373]/55 font-mono'
+                          : 'bg-[#FAF3E8] text-[#573D32] border-[#573D32]/15 shadow-2xs'
                       }`}
                     >
                       {token}
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-[#A19FA8]/70 italic">
+                  <span className="text-xs text-[#7C6255] italic">
                     {translatorMode === 'words'
                       ? 'Perform word signs in front of the camera or select a shortcut below...'
                       : 'Perform ASL single letter shapes A–Z in front of the camera...'}
@@ -583,11 +583,11 @@ export const SignTranslatorPage: React.FC = () => {
               </div>
 
               {fullSentence && (
-                <div className="p-5 rounded-2xl bg-[#15181E] border border-[#38BDF8]/30 space-y-1.5">
-                  <p className="font-mono text-[10px] text-[#38BDF8] uppercase tracking-[0.18em]">
+                <div className="p-5 rounded-2xl bg-[#EADBC8]/65 border border-[#BC6C4C]/35 space-y-1.5">
+                  <p className="font-mono text-[10px] text-[#BC6C4C] uppercase tracking-[0.18em] font-semibold">
                     Gemini AI Reconstructed Sentence
                   </p>
-                  <p className="font-display text-lg font-medium text-[#F5F4F0] leading-relaxed">
+                  <p className="font-display text-lg font-medium text-[#573D32] leading-relaxed">
                     “{fullSentence}”
                   </p>
                 </div>
@@ -598,7 +598,7 @@ export const SignTranslatorPage: React.FC = () => {
               <button
                 onClick={buildSentence}
                 disabled={!transcript.length || buildingSentence}
-                className="col-span-2 py-3.5 px-5 rounded-full bg-[#F5F4F0] hover:bg-[#D4A874] disabled:opacity-40 text-[#0B0B0D] font-medium text-xs tracking-wide flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="col-span-2 py-3.5 px-5 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] disabled:opacity-45 text-[#FAF3E8] shadow-[0_8px_20px_-8px_rgba(188,108,76,0.45)] font-medium text-xs tracking-wide flex items-center justify-center gap-2 cursor-pointer transition-all"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>
@@ -608,9 +608,9 @@ export const SignTranslatorPage: React.FC = () => {
 
               <button
                 onClick={() => speak(fullSentence || transcript.join(' '))}
-                className="py-3 px-4 rounded-full bg-[#D4A874]/15 hover:bg-[#D4A874] hover:text-[#0B0B0D] border border-[#D4A874]/35 text-[#E8C9A1] font-medium text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="py-3 px-4 rounded-full bg-[#D4A373]/25 hover:bg-[#D4A373]/45 border border-[#D4A373]/60 text-[#573D32] font-medium text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
-                <Volume2 className="w-3.5 h-3.5" /> Read Aloud
+                <Volume2 className="w-3.5 h-3.5 text-[#BC6C4C]" /> Read Aloud
               </button>
 
               <button
@@ -619,9 +619,9 @@ export const SignTranslatorPage: React.FC = () => {
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
-                className="py-3 px-4 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-[#F5F4F0] font-medium text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="py-3 px-4 rounded-full bg-[#FAF3E8] hover:bg-[#EADBC8]/70 border border-[#573D32]/15 text-[#573D32] font-medium text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#3F6E51]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
 
@@ -630,15 +630,15 @@ export const SignTranslatorPage: React.FC = () => {
                   setSavedBookmark(true);
                   setTimeout(() => setSavedBookmark(false), 2000);
                 }}
-                className="py-2.5 px-4 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-[#A19FA8] hover:text-[#F5F4F0] text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="py-2.5 px-4 rounded-full bg-[#FAF3E8] hover:bg-[#EADBC8]/70 border border-[#573D32]/15 text-[#7C6255] hover:text-[#573D32] text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
-                <Bookmark className="w-3.5 h-3.5 text-[#D4A874]" />
+                <Bookmark className="w-3.5 h-3.5 text-[#BC6C4C]" />
                 <span>{savedBookmark ? 'Saved' : 'Bookmark'}</span>
               </button>
 
               <button
                 onClick={() => { setTranscript([]); setFullSentence(''); }}
-                className="py-2.5 px-4 rounded-full bg-white/[0.04] hover:bg-red-500/15 border border-white/10 hover:border-red-500/35 text-red-300 text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="py-2.5 px-4 rounded-full bg-[#FAF3E8] hover:bg-[#B83B33]/12 border border-[#573D32]/15 hover:border-[#B83B33]/35 text-[#9E2A22] text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Clear
               </button>

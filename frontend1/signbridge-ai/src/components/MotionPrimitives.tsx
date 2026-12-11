@@ -73,8 +73,8 @@ export const SectionEyebrow: React.FC<SectionEyebrowProps> = ({
     <div className="inline-flex items-center gap-3">
       {index && (
         <span
-          className={`font-mono text-[11px] tracking-[0.2em] uppercase ${
-            light ? 'text-[#8C6239]' : 'text-[#D4A874]'
+          className={`font-mono text-[11px] tracking-[0.2em] uppercase font-medium ${
+            light ? 'text-[#9C5236]' : 'text-[#BC6C4C]'
           }`}
         >
           {index}
@@ -82,13 +82,13 @@ export const SectionEyebrow: React.FC<SectionEyebrowProps> = ({
       )}
       {index && (
         <span
-          className={`h-px w-6 ${light ? 'bg-[#121215]/25' : 'bg-white/25'}`}
+          className={`h-px w-6 ${light ? 'bg-[#573D32]/25' : 'bg-[#573D32]/20'}`}
           aria-hidden="true"
         />
       )}
       <span
         className={`font-mono text-[11px] tracking-[0.22em] uppercase ${
-          light ? 'text-[#121215]/75' : 'text-[#A19FA8]'
+          light ? 'text-[#573D32]/80' : 'text-[#7C6255]'
         }`}
       >
         {label}
