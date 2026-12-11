@@ -164,7 +164,7 @@ export const DashboardPage: React.FC = () => {
                   <div className="w-10 h-10 rounded-xl bg-[#BC6C4C]/12 border border-[#BC6C4C]/25 flex items-center justify-center text-[#BC6C4C]">
                     <Hand className="w-5 h-5" />
                   </div>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#3F6E51] bg-[#3F6E51]/10 px-2.5 py-0.5 rounded-full border border-[#3F6E51]/25">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#344E41] bg-[#344E41]/10 px-2.5 py-0.5 rounded-full border border-[#344E41]/20">
                     Active
                   </span>
                 </div>
@@ -215,21 +215,21 @@ export const DashboardPage: React.FC = () => {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-[#3F6E51]/12 border border-[#3F6E51]/25 flex items-center justify-center text-[#3F6E51]">
+                  <div className="w-10 h-10 rounded-xl bg-[#344E41]/10 border border-[#344E41]/20 flex items-center justify-center text-[#344E41]">
                     <Eye className="w-5 h-5" />
                   </div>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#3F6E51] bg-[#3F6E51]/10 px-2.5 py-0.5 rounded-full border border-[#3F6E51]/25">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#344E41] bg-[#344E41]/10 px-2.5 py-0.5 rounded-full border border-[#344E41]/20">
                     Vision AI
                   </span>
                 </div>
-                <h3 className="font-display text-lg font-semibold text-[#573D32] group-hover:text-[#3F6E51] transition-colors">
+                <h3 className="font-display text-lg font-semibold text-[#573D32] group-hover:text-[#344E41] transition-colors">
                   Vision Assistant
                 </h3>
                 <p className="text-xs text-[#7C6255] leading-relaxed">
                   Environmental vision intelligence identifying doorways, pathways, obstacles, and signs.
                 </p>
               </div>
-              <div className="pt-3 border-t border-[#573D32]/10 font-mono text-[11px] uppercase tracking-[0.14em] text-[#3F6E51] flex items-center justify-between">
+              <div className="pt-3 border-t border-[#573D32]/10 font-mono text-[11px] uppercase tracking-[0.14em] text-[#344E41] flex items-center justify-between">
                 <span>Scan Room</span>
                 <ArrowUpRight className="w-4 h-4" />
               </div>
@@ -333,7 +333,7 @@ export const DashboardPage: React.FC = () => {
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#BC6C4C] font-semibold">
                   Daily Gesture Study
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#3F6E51] bg-[#3F6E51]/10 border border-[#3F6E51]/25 px-2.5 py-0.5 rounded-full">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#344E41] bg-[#344E41]/10 border border-[#344E41]/20 px-2.5 py-0.5 rounded-full">
                   Intermediate
                 </span>
               </div>

@@ -70,16 +70,16 @@ export const Sidebar: React.FC = () => {
   return (
     <aside
       aria-label="Workspace Sidebar"
-      className="w-72 bg-gradient-to-b from-[#F4E9D8] to-[#EADBC8]/85 border-r border-[#573D32]/12 flex-col h-screen fixed left-0 top-0 z-40 hidden md:flex"
+      className="w-72 bg-gradient-to-b from-[#F5EBDC] via-[#EFE1CE] to-[#EADBC8] border-r border-[#573D32]/[0.09] flex-col h-screen fixed left-0 top-0 z-40 hidden md:flex"
     >
       {/* Editorial Brand Header */}
-      <div className="px-6 py-5 border-b border-[#573D32]/10">
+      <div className="px-6 py-5 border-b border-[#573D32]/[0.08]">
         <button
           onClick={() => navigate('/')}
           className="flex items-center gap-3.5 text-left w-full group cursor-pointer"
           aria-label="SignBridge AI Home"
         >
-          <div className="w-10 h-10 rounded-full border border-[#D4A373]/55 bg-[#FAF3E8] flex items-center justify-center shrink-0 group-hover:border-[#BC6C4C] transition-colors shadow-xs">
+          <div className="w-10 h-10 rounded-2xl border border-[#573D32]/10 bg-[#FAF3E8] flex items-center justify-center shrink-0 group-hover:border-[#BC6C4C]/45 transition-colors shadow-[0_2px_10px_-4px_rgba(87,61,50,0.14)]">
             <img
               src={IMAGES.logo}
               alt="SignBridge AI"
@@ -90,13 +90,13 @@ export const Sidebar: React.FC = () => {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-display text-base font-semibold tracking-[-0.02em] text-[#573D32]">
-                SignBridge AI
+                SignBridge <span className="font-serif-editorial italic font-normal text-[#BC6C4C]">AI</span>
               </span>
-              <span className="font-mono text-[10px] text-[#BC6C4C] uppercase tracking-widest font-medium">
+              <span className="font-mono text-[9.5px] text-[#344E41] bg-[#344E41]/10 px-1.5 py-0.5 rounded-full uppercase tracking-widest font-medium">
                 v2.4
               </span>
             </div>
-            <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-[#7C6255] truncate">
+            <p className="font-mono text-[9.5px] tracking-[0.15em] uppercase text-[#7C6255] truncate mt-0.5">
               Communication Atelier
             </p>
           </div>
@@ -105,7 +105,7 @@ export const Sidebar: React.FC = () => {
 
       {/* Navigation List */}
       <nav className="flex-1 overflow-y-auto px-4 py-5 space-y-1">
-        <div className="px-3 pb-2.5 font-mono text-[10px] tracking-[0.2em] uppercase text-[#7C6255]/85">
+        <div className="px-3 pb-2.5 font-mono text-[10px] tracking-[0.2em] uppercase text-[#7C6255]/80">
           Workspace Modules
         </div>
 
@@ -117,10 +117,10 @@ export const Sidebar: React.FC = () => {
               `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all group border ${
                 item.isEmergency
                   ? isActive
-                    ? 'bg-[#B83B33]/14 text-[#9E2A22] border-[#B83B33]/40 shadow-xs'
-                    : 'text-[#9E2A22] border-transparent hover:bg-[#B83B33]/10 hover:border-[#B83B33]/25'
+                    ? 'bg-[#B83B33]/14 text-[#9E2A22] border-[#B83B33]/35 shadow-2xs'
+                    : 'text-[#9E2A22] border-transparent hover:bg-[#B83B33]/[0.08] hover:border-[#B83B33]/20'
                   : isActive
-                  ? 'bg-[#FAF3E8] text-[#573D32] border-[#D4A373]/60 shadow-[0_6px_16px_-10px_rgba(87,61,50,0.22)]'
+                  ? 'bg-[#FAF3E8] text-[#573D32] border-[#D4A373]/45 shadow-[0_8px_18px_-10px_rgba(87,61,50,0.22)]'
                   : 'text-[#7C6255] border-transparent hover:text-[#573D32] hover:bg-[#FAF3E8]/55'
               }`
             }
@@ -134,7 +134,7 @@ export const Sidebar: React.FC = () => {
                         ? 'text-[#B83B33]'
                         : isActive
                         ? 'text-[#BC6C4C] font-semibold'
-                        : 'text-[#7C6255]/60 group-hover:text-[#BC6C4C]'
+                        : 'text-[#7C6255]/55 group-hover:text-[#BC6C4C]'
                     }`}
                   >
                     {item.index}
@@ -154,10 +154,10 @@ export const Sidebar: React.FC = () => {
                   <span
                     className={`font-mono text-[9px] uppercase tracking-[0.14em] px-2 py-0.5 rounded-full ${
                       item.isEmergency
-                        ? 'bg-[#B83B33]/15 text-[#9E2A22] border border-[#B83B33]/30'
+                        ? 'bg-[#B83B33]/12 text-[#9E2A22] border border-[#B83B33]/25'
                         : isActive
-                        ? 'bg-[#BC6C4C]/12 text-[#BC6C4C] border border-[#BC6C4C]/30'
-                        : 'bg-[#573D32]/[0.06] text-[#7C6255]'
+                        ? 'bg-[#344E41]/10 text-[#344E41] border border-[#344E41]/20'
+                        : 'bg-[#573D32]/[0.05] text-[#7C6255]'
                     }`}
                   >
                     {item.badge}
@@ -168,13 +168,13 @@ export const Sidebar: React.FC = () => {
           </NavLink>
         ))}
 
-        <div className="pt-5 px-3 pb-2 font-mono text-[10px] tracking-[0.2em] uppercase text-[#7C6255]/85">
+        <div className="pt-5 px-3 pb-2 font-mono text-[10px] tracking-[0.2em] uppercase text-[#7C6255]/80">
           Editorial Showcase
         </div>
 
         <button
           onClick={() => navigate('/')}
-          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-[#7C6255] hover:text-[#573D32] hover:bg-[#FAF3E8]/60 border border-transparent hover:border-[#573D32]/12 transition-all cursor-pointer"
+          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-[#7C6255] hover:text-[#573D32] hover:bg-[#FAF3E8]/60 border border-transparent hover:border-[#573D32]/10 transition-all cursor-pointer"
         >
           <span className="flex items-center gap-2.5">
             <ArrowLeft className="w-3.5 h-3.5 text-[#BC6C4C]" />
@@ -184,13 +184,13 @@ export const Sidebar: React.FC = () => {
       </nav>
 
       {/* Engine Telemetry */}
-      <div className="mx-4 mb-3 p-4 rounded-2xl bg-[#FAF3E8]/90 border border-[#573D32]/12 shadow-xs">
+      <div className="mx-4 mb-3 p-4 rounded-2xl bg-[#FAF3E8]/95 border border-[#573D32]/[0.08] shadow-[0_6px_18px_-12px_rgba(87,61,50,0.16)]">
         <div className="flex items-center justify-between mb-3">
           <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#573D32] font-medium">
             Neural Telemetry
           </span>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#3F6E51] font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#3F6E51] animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#344E41] font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#344E41] animate-pulse" />
             60 FPS
           </span>
         </div>
@@ -205,13 +205,13 @@ export const Sidebar: React.FC = () => {
           </div>
           <div className="flex justify-between">
             <span>Speech Engine</span>
-            <span className="text-[#3F6E51] font-medium">Active</span>
+            <span className="text-[#344E41] font-medium">Active</span>
           </div>
         </div>
       </div>
 
       {/* User Footer */}
-      <div className="px-5 py-4 border-t border-[#573D32]/10 bg-[#EADBC8]/60 flex items-center justify-between">
+      <div className="px-5 py-4 border-t border-[#573D32]/[0.08] bg-[#EADBC8]/70 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <img
             src={IMAGES.userAvatar}

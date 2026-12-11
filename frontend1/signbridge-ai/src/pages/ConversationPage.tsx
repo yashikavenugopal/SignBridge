@@ -162,7 +162,7 @@ export const ConversationPage: React.FC = () => {
           {/* Stream Header */}
           <div className="px-6 py-4 bg-[#EADBC8]/60 border-b border-[#573D32]/10 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#3F6E51] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#344E41] animate-pulse" />
               <span className="font-display text-sm font-semibold text-[#573D32]">
                 Live Dialogue Log
               </span>

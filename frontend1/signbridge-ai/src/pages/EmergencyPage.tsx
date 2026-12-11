@@ -170,7 +170,7 @@ export const EmergencyPage: React.FC = () => {
               <h3 className="font-display text-sm font-semibold text-[#573D32] flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-[#B83B33]" /> Current GPS Coordinates
               </h3>
-              <span className="font-mono text-[10px] text-[#3F6E51] bg-[#3F6E51]/10 border border-[#3F6E51]/25 px-2.5 py-0.5 rounded-full">
+              <span className="font-mono text-[10px] text-[#344E41] bg-[#344E41]/10 border border-[#344E41]/20 px-2.5 py-0.5 rounded-full">
                 Accuracy ±3m
               </span>
             </div>
@@ -203,7 +203,7 @@ export const EmergencyPage: React.FC = () => {
                   <h4 className="text-xs font-semibold text-[#573D32]">Emergency Services (911)</h4>
                   <p className="text-[11px] text-[#7C6255] mt-0.5">Auto Text &amp; TTY Dispatch</p>
                 </div>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#3F6E51] bg-[#3F6E51]/10 border border-[#3F6E51]/25 px-2.5 py-1 rounded-full">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#344E41] bg-[#344E41]/10 border border-[#344E41]/20 px-2.5 py-1 rounded-full">
                   Connected
                 </span>
               </div>

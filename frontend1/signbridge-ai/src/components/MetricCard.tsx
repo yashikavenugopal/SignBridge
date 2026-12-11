@@ -19,27 +19,27 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   subtext,
 }) => {
   return (
-    <div className="atelier-panel p-5 rounded-2xl hover:border-[#BC6C4C]/40 transition-colors flex flex-col justify-between">
+    <div className="atelier-panel p-5 rounded-2xl hover:border-[#BC6C4C]/30 hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#7C6255]">
           {label}
         </span>
-        <div className="w-8 h-8 rounded-full bg-[#EADBC8]/70 border border-[#D4A373]/40 flex items-center justify-center text-[#BC6C4C]">
+        <div className="w-8 h-8 rounded-xl bg-[#EADBC8]/70 border border-[#D4A373]/35 flex items-center justify-center text-[#BC6C4C]">
           <Icon className="w-3.5 h-3.5" />
         </div>
       </div>
 
       <div className="mt-4">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="font-display text-3xl font-semibold text-[#573D32] tracking-tight">
+          <span className="font-display text-3xl font-semibold text-[#573D32] tracking-tight tabular-nums">
             {value}
           </span>
           {change && (
             <span
-              className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full ${
+              className={`font-mono text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                 isPositive
-                  ? 'bg-[#3F6E51]/12 text-[#3F6E51] border border-[#3F6E51]/25'
-                  : 'bg-[#B83B33]/12 text-[#9E2A22] border border-[#B83B33]/25'
+                  ? 'bg-[#344E41]/10 text-[#344E41] border border-[#344E41]/20'
+                  : 'bg-[#B83B33]/10 text-[#9E2A22] border border-[#B83B33]/20'
               }`}
             >
               {change}

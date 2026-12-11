@@ -98,7 +98,7 @@ export const VisionPage: React.FC = () => {
   };
 
   const detectedObjects = [
-    { name: 'Exit Doorway', type: 'Door', distance: '3.1m ahead', confidence: '99.2%', icon: DoorClosed, color: 'text-[#3F6E51]' },
+    { name: 'Exit Doorway', type: 'Door', distance: '3.1m ahead', confidence: '99.2%', icon: DoorClosed, color: 'text-[#344E41]' },
     { name: 'Information Counter', type: 'Furniture', distance: '2.0m left', confidence: '98.5%', icon: Layers, color: 'text-[#8C5A3C]' },
     { name: 'Person Walking', type: 'Obstacle', distance: '4.2m right', confidence: '97.8%', icon: User, color: 'text-[#BC6C4C]' },
     { name: 'Directional Sign', type: 'Text Sign', distance: '2.5m high', confidence: '99.5%', icon: FileText, color: 'text-[#573D32]' }
@@ -121,8 +121,8 @@ export const VisionPage: React.FC = () => {
             aria-pressed={isCameraActive}
             className={`px-4 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer border ${
               isCameraActive
-                ? 'bg-[#3F6E51]/12 text-[#3F6E51] border-[#3F6E51]/30'
-                : 'bg-[#B83B33]/12 text-[#9E2A22] border-[#B83B33]/30'
+                ? 'bg-[#344E41]/10 text-[#344E41] border-[#344E41]/25'
+                : 'bg-[#B83B33]/10 text-[#9E2A22] border-[#B83B33]/25'
             }`}
           >
             <Camera className="w-3.5 h-3.5" />
@@ -143,11 +143,11 @@ export const VisionPage: React.FC = () => {
             aria-pressed={continuousAudio}
             className={`px-4 py-2 rounded-full border text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer ${
               continuousAudio
-                ? 'bg-[#3F6E51]/12 text-[#3F6E51] border-[#3F6E51]/30'
+                ? 'bg-[#344E41]/10 text-[#344E41] border-[#344E41]/25'
                 : 'bg-[#FAF3E8] text-[#7C6255] border-[#573D32]/15'
             }`}
           >
-            {continuousAudio ? <Volume2 className="w-3.5 h-3.5 text-[#3F6E51]" /> : <VolumeX className="w-3.5 h-3.5" />}
+            {continuousAudio ? <Volume2 className="w-3.5 h-3.5 text-[#344E41]" /> : <VolumeX className="w-3.5 h-3.5" />}
             <span>{continuousAudio ? 'Auto Narrate ON' : 'Auto Narrate Muted'}</span>
           </button>
         </div>
@@ -195,7 +195,7 @@ export const VisionPage: React.FC = () => {
             </div>
 
             {/* Bounding Box Markers */}
-            <div className="absolute top-16 left-10 sm:left-20 border border-[#3F6E51]/55 bg-[#FAF3E8]/90 backdrop-blur-sm px-3 py-1 rounded-full font-mono text-[10px] text-[#3F6E51] font-medium shadow-xs">
+            <div className="absolute top-16 left-10 sm:left-20 border border-[#344E41]/55 bg-[#FAF3E8]/90 backdrop-blur-sm px-3 py-1 rounded-full font-mono text-[10px] text-[#344E41] font-medium shadow-xs">
               Doorway • 3.1m
             </div>
 
@@ -233,10 +233,10 @@ export const VisionPage: React.FC = () => {
           <div className="atelier-panel p-6 rounded-3xl space-y-4">
             <div className="flex items-center justify-between pb-4 border-b border-[#573D32]/10">
               <h2 className="font-display text-base font-semibold text-[#573D32] flex items-center gap-2">
-                <Eye className="w-4 h-4 text-[#3F6E51]" />
+                <Eye className="w-4 h-4 text-[#344E41]" />
                 <span>Objects &amp; Obstacles</span>
               </h2>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#3F6E51] bg-[#3F6E51]/10 border border-[#3F6E51]/25 px-2.5 py-0.5 rounded-full">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#344E41] bg-[#344E41]/10 border border-[#344E41]/20 px-2.5 py-0.5 rounded-full">
                 4 Items
               </span>
             </div>
@@ -267,7 +267,7 @@ export const VisionPage: React.FC = () => {
           </div>
 
           <div className="atelier-panel p-6 rounded-3xl space-y-2.5">
-            <h3 className="font-mono text-[11px] text-[#3F6E51] uppercase tracking-[0.16em] font-semibold flex items-center gap-2">
+            <h3 className="font-mono text-[11px] text-[#344E41] uppercase tracking-[0.16em] font-semibold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4" /> Navigation Guidance
             </h3>
             <p className="text-xs sm:text-sm text-[#7C6255] leading-relaxed">

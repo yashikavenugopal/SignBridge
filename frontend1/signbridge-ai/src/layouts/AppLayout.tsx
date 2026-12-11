@@ -47,7 +47,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
       {/* Mobile Top Header */}
       <header className="md:hidden sticky top-0 z-50 bg-[#FAF3E8]/95 backdrop-blur-xl border-b border-[#573D32]/12 px-4 py-3 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full border border-[#D4A373]/50 bg-[#EADBC8]/70 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl border border-[#573D32]/10 bg-[#FDF9F2] flex items-center justify-center">
             <img
               src={IMAGES.logo}
               alt="SignBridge AI"
@@ -163,8 +163,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
             </div>
 
             {/* Active Camera Status */}
-            <div className="hidden xl:flex items-center gap-2 bg-[#FDF9F2] border border-[#573D32]/12 px-3.5 py-1.5 rounded-full text-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#3F6E51] animate-pulse" />
+            <div className="hidden xl:flex items-center gap-2 bg-[#FDF9F2] border border-[#573D32]/10 px-3.5 py-1.5 rounded-full text-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#344E41] animate-pulse" />
               <Camera className="w-3.5 h-3.5 text-[#7C6255]" />
               <span className="text-[#7C6255] font-mono text-[11px]">1080p • 60fps</span>
             </div>

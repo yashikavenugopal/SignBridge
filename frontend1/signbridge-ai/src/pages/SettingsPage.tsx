@@ -33,9 +33,9 @@ export const SettingsPage: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="p-4 rounded-2xl bg-[#3F6E51]/12 border border-[#3F6E51]/30 text-[#2E553D] text-xs font-medium mb-6 flex items-center gap-2.5"
+          className="p-4 rounded-2xl bg-[#344E41]/10 border border-[#344E41]/25 text-[#344E41] text-xs font-medium mb-6 flex items-center gap-2.5"
         >
-          <Check className="w-4 h-4 text-[#3F6E51]" />
+          <Check className="w-4 h-4 text-[#344E41]" />
           <span>Preferences saved. Active translation and speech models updated.</span>
         </div>
       )}
@@ -142,7 +142,7 @@ export const SettingsPage: React.FC = () => {
             <div className="atelier-panel p-6 sm:p-7 rounded-3xl space-y-5">
               <div className="flex items-center justify-between pb-4 border-b border-[#573D32]/10">
                 <h3 className="font-display text-base font-semibold text-[#573D32] flex items-center gap-2.5">
-                  <Volume2 className="w-4 h-4 text-[#3F6E51]" />
+                  <Volume2 className="w-4 h-4 text-[#344E41]" />
                   <span>Speech Synthesis Preferences</span>
                 </h3>
                 <SectionEyebrow label="02" />
@@ -230,7 +230,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#FAF3E8]/85 border border-[#573D32]/10 flex justify-between items-center">
                   <span className="text-[#7C6255]">Pose Framework</span>
-                  <span className="text-[#3F6E51] font-medium">MediaPipe v0.10</span>
+                  <span className="text-[#344E41] font-medium">MediaPipe v0.10</span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#FAF3E8]/85 border border-[#573D32]/10 flex justify-between items-center">
                   <span className="text-[#7C6255]">Data Privacy</span>
@@ -243,7 +243,7 @@ export const SettingsPage: React.FC = () => {
           <Reveal delay={0.14}>
             <div className="atelier-panel p-6 rounded-3xl space-y-3">
               <h3 className="font-display text-sm font-semibold text-[#573D32] flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#3F6E51]" />
+                <ShieldCheck className="w-4 h-4 text-[#344E41]" />
                 <span>Security &amp; Privacy</span>
               </h3>
               <p className="text-xs text-[#7C6255] leading-relaxed">

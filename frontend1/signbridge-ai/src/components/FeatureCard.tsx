@@ -21,19 +21,19 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   onClick,
 }) => {
   const accentMap = {
-    purple: 'text-[#BC6C4C] bg-[#BC6C4C]/10 border-[#BC6C4C]/25',
-    blue: 'text-[#8C5A3C] bg-[#D4A373]/20 border-[#D4A373]/40',
-    cyan: 'text-[#8C5A3C] bg-[#D4A373]/20 border-[#D4A373]/40',
-    red: 'text-[#9E2A22] bg-[#B83B33]/10 border-[#B83B33]/25',
-    emerald: 'text-[#3F6E51] bg-[#3F6E51]/10 border-[#3F6E51]/25',
+    purple: 'text-[#BC6C4C] bg-[#BC6C4C]/[0.09] border-[#BC6C4C]/20',
+    blue: 'text-[#8C5A3C] bg-[#D4A373]/20 border-[#D4A373]/35',
+    cyan: 'text-[#8C5A3C] bg-[#D4A373]/20 border-[#D4A373]/35',
+    red: 'text-[#9E2A22] bg-[#B83B33]/[0.09] border-[#B83B33]/20',
+    emerald: 'text-[#344E41] bg-[#344E41]/[0.09] border-[#344E41]/20',
   };
 
   const borderHoverMap = {
-    purple: 'hover:border-[#BC6C4C]/45',
-    blue: 'hover:border-[#D4A373]/70',
-    cyan: 'hover:border-[#D4A373]/70',
-    red: 'hover:border-[#B83B33]/45',
-    emerald: 'hover:border-[#3F6E51]/45',
+    purple: 'hover:border-[#BC6C4C]/35',
+    blue: 'hover:border-[#D4A373]/60',
+    cyan: 'hover:border-[#D4A373]/60',
+    red: 'hover:border-[#B83B33]/35',
+    emerald: 'hover:border-[#344E41]/35',
   };
 
   return (
@@ -50,7 +50,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
             <Icon className="w-5 h-5" />
           </div>
           {badge && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] px-2.5 py-1 rounded-full bg-[#EADBC8]/65 text-[#7C6255] border border-[#573D32]/12">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] px-2.5 py-1 rounded-full bg-[#EADBC8]/65 text-[#7C6255] border border-[#573D32]/[0.08]">
               {badge}
             </span>
           )}
@@ -67,7 +67,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
       </div>
 
       {actionText && (
-        <div className="pt-5 mt-5 border-t border-[#573D32]/10 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-[#BC6C4C]">
+        <div className="pt-5 mt-5 border-t border-[#573D32]/[0.08] flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-[#BC6C4C]">
           <span>{actionText}</span>
           <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </div>

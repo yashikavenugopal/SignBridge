@@ -270,7 +270,7 @@ export const SignTrainerPage: React.FC = () => {
                 <span className="font-mono text-[10px] text-[#7C6255] uppercase tracking-wider block">
                   Hand Visibility
                 </span>
-                <span className={`font-mono text-xs font-medium ${lastLandmarks ? 'text-[#3F6E51]' : 'text-[#7C6255]'}`}>
+                <span className={`font-mono text-xs font-medium ${lastLandmarks ? 'text-[#344E41]' : 'text-[#7C6255]'}`}>
                   {lastLandmarks ? '✓ Ready to Capture' : '✗ Hand Not Found'}
                 </span>
               </div>
@@ -280,10 +280,10 @@ export const SignTrainerPage: React.FC = () => {
           {/* Model Status Card */}
           {modelStatus && (
             <div className={`atelier-panel p-5 rounded-2xl border font-mono text-xs space-y-2 ${
-              modelStatus.model_trained ? 'border-[#3F6E51]/35' : 'border-[#D4A373]/55'
+              modelStatus.model_trained ? 'border-[#344E41]/30' : 'border-[#D4A373]/55'
             }`}>
               <div className="flex items-center justify-between">
-                <span className={modelStatus.model_trained ? 'text-[#3F6E51] font-medium' : 'text-[#9C5236] font-medium'}>
+                <span className={modelStatus.model_trained ? 'text-[#344E41] font-medium' : 'text-[#9C5236] font-medium'}>
                   {modelStatus.model_trained ? '● Custom Model Active & Trained' : '○ Custom Model Not Trained Yet'}
                 </span>
                 <span className="text-[#7C6255]">
@@ -328,8 +328,8 @@ export const SignTrainerPage: React.FC = () => {
                           signName.toUpperCase() === w
                             ? 'bg-[#573D32] border-[#573D32] text-[#FAF3E8]'
                             : count >= GOAL
-                            ? 'bg-[#3F6E51]/12 border-[#3F6E51]/30 text-[#3F6E51]'
-                            : 'bg-[#FAF3E8] border-[#573D32]/15 text-[#573D32] hover:border-[#BC6C4C]'
+                            ? 'bg-[#344E41]/10 border-[#344E41]/25 text-[#344E41]'
+                            : 'bg-[#FAF3E8] border-[#573D32]/12 text-[#573D32] hover:border-[#BC6C4C]'
                         }`}
                       >
                         {w} {count >= GOAL ? '✓' : count > 0 ? `(${count})` : ''}
@@ -363,7 +363,7 @@ export const SignTrainerPage: React.FC = () => {
                         selectedLetter === l
                           ? 'bg-[#BC6C4C] text-[#FAF3E8] border-[#BC6C4C]'
                           : count >= GOAL
-                          ? 'bg-[#3F6E51]/12 text-[#3F6E51] border-[#3F6E51]/30'
+                          ? 'bg-[#344E41]/10 text-[#344E41] border-[#344E41]/25'
                           : count > 0
                           ? 'bg-[#D4A373]/25 text-[#573D32] border-[#D4A373]/55'
                           : 'bg-[#FAF3E8] text-[#7C6255] border-[#573D32]/12 hover:border-[#BC6C4C]/50 hover:text-[#573D32]'
@@ -383,7 +383,7 @@ export const SignTrainerPage: React.FC = () => {
               <span className="text-[#7C6255] uppercase tracking-wider text-[11px]">
                 “{activeTarget}” Samples
               </span>
-              <span className={currentCount >= GOAL ? 'text-[#3F6E51] font-semibold' : 'text-[#573D32] font-medium'}>
+              <span className={currentCount >= GOAL ? 'text-[#344E41] font-semibold' : 'text-[#573D32] font-medium'}>
                 {currentCount} / {GOAL}
               </span>
             </div>
@@ -393,7 +393,7 @@ export const SignTrainerPage: React.FC = () => {
                 style={{
                   width: `${progressPct}%`,
                   background: currentCount >= GOAL
-                    ? 'linear-gradient(90deg, #3F6E51, #5E9472)'
+                    ? 'linear-gradient(90deg, #344E41, #4F725F)'
                     : tab === 'words'
                     ? 'linear-gradient(90deg, #BC6C4C, #D4A373)'
                     : 'linear-gradient(90deg, #573D32, #BC6C4C)',
@@ -425,7 +425,7 @@ export const SignTrainerPage: React.FC = () => {
             <button
               onClick={trainModel}
               disabled={isTraining || !modelStatus || modelStatus.total_samples < 5}
-              className="w-full py-4 rounded-full bg-[#3F6E51]/12 hover:bg-[#3F6E51]/20 border border-[#3F6E51]/35 disabled:opacity-40 text-[#2E553D] font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-4 rounded-full bg-[#344E41]/10 hover:bg-[#344E41]/18 border border-[#344E41]/30 disabled:opacity-40 text-[#344E41] font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {isTraining ? <Loader className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               <span>{isTraining ? 'Training Model...' : 'Train Custom AI Model'}</span>
@@ -438,7 +438,7 @@ export const SignTrainerPage: React.FC = () => {
               role="status"
               aria-live="polite"
               className={`p-4 rounded-2xl border text-xs flex items-start gap-2.5 ${
-                feedback.type === 'ok'  ? 'bg-[#3F6E51]/10 border-[#3F6E51]/30 text-[#2E553D]' :
+                feedback.type === 'ok'  ? 'bg-[#344E41]/10 border-[#344E41]/25 text-[#344E41]' :
                 feedback.type === 'err' ? 'bg-[#B83B33]/10 border-[#B83B33]/30 text-[#9E2A22]' :
                 'bg-[#D4A373]/20 border-[#D4A373]/45 text-[#573D32]'
               }`}
@@ -451,8 +451,8 @@ export const SignTrainerPage: React.FC = () => {
           )}
 
           {trainResult && (
-            <div className="atelier-panel p-5 rounded-2xl border-[#3F6E51]/35 font-mono text-xs space-y-2">
-              <p className="text-[#3F6E51] font-medium flex items-center gap-2">
+            <div className="atelier-panel p-5 rounded-2xl border-[#344E41]/30 font-mono text-xs space-y-2">
+              <p className="text-[#344E41] font-medium flex items-center gap-2">
                 <CheckCircle className="w-4 h-4" /> Custom Model Training Complete
               </p>
               <p className="text-[#573D32]">

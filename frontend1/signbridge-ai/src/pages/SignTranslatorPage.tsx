@@ -333,8 +333,8 @@ export const SignTranslatorPage: React.FC = () => {
             aria-pressed={isCameraActive}
             className={`px-4 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer border ${
               isCameraActive
-                ? 'bg-[#3F6E51]/12 text-[#3F6E51] border-[#3F6E51]/30 hover:bg-[#3F6E51]/20'
-                : 'bg-[#B83B33]/12 text-[#9E2A22] border-[#B83B33]/30 hover:bg-[#B83B33]/20'
+                ? 'bg-[#344E41]/10 text-[#344E41] border-[#344E41]/25 hover:bg-[#344E41]/18'
+                : 'bg-[#B83B33]/10 text-[#9E2A22] border-[#B83B33]/25 hover:bg-[#B83B33]/18'
             }`}
           >
             <Camera className="w-3.5 h-3.5" />
@@ -348,7 +348,7 @@ export const SignTranslatorPage: React.FC = () => {
           )}
 
           {translatorMode === 'words' && modelTrained && (
-            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-mono text-[11px] text-[#3F6E51] bg-[#3F6E51]/10 border border-[#3F6E51]/30">
+            <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-mono text-[11px] text-[#344E41] bg-[#344E41]/10 border border-[#344E41]/25">
               <Wifi className="w-3.5 h-3.5" /> Word Model Active
             </span>
           )}
@@ -406,7 +406,7 @@ export const SignTranslatorPage: React.FC = () => {
             <div className="absolute top-4 left-4 atelier-glass px-3.5 py-1.5 rounded-full flex items-center gap-2">
               <span
                 className={`w-2 h-2 rounded-full ${
-                  isReady && lastLandmarks ? 'bg-[#3F6E51] animate-pulse' : 'bg-[#7C6255]/45'
+                  isReady && lastLandmarks ? 'bg-[#344E41] animate-pulse' : 'bg-[#7C6255]/45'
                 }`}
               />
               <span className="font-mono text-[11px] text-[#573D32] font-medium">
@@ -621,7 +621,7 @@ export const SignTranslatorPage: React.FC = () => {
                 }}
                 className="py-3 px-4 rounded-full bg-[#FAF3E8] hover:bg-[#EADBC8]/70 border border-[#573D32]/15 text-[#573D32] font-medium text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-[#3F6E51]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#344E41]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
 
