@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import { PageTransition } from '../components/MotionPrimitives';
+import { useDialect } from '../context/DialectContext';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -26,7 +27,7 @@ interface AppLayoutProps {
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, description }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState('Indian Sign Language (ISL)');
+  const { dialect: selectedLanguage, setDialect: setSelectedLanguage } = useDialect();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -88,9 +89,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, title, descripti
         >
           {[
             { to: '/dashboard', label: 'Accessibility Hub', icon: LayoutDashboard },
+            { to: '/conversation', label: 'Two-Way Conversation (ISL)', icon: MessageSquare },
             { to: '/translator', label: 'Sign Translator', icon: Hand },
-            { to: '/sign-trainer', label: 'Sign Trainer', icon: Sparkles },
-            { to: '/conversation', label: 'Two-Way Conversation', icon: MessageSquare },
+            { to: '/sign-trainer', label: 'ISL Sign Trainer', icon: Sparkles },
             { to: '/vision', label: 'Vision Assistant', icon: Eye },
             { to: '/settings', label: 'Settings', icon: Settings },
           ].map((item) => (

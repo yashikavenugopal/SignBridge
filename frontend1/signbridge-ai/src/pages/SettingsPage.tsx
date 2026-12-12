@@ -10,9 +10,10 @@ import {
 } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import { Reveal, SectionEyebrow } from '../components/MotionPrimitives';
+import { useDialect } from '../context/DialectContext';
 
 export const SettingsPage: React.FC = () => {
-  const [dialect, setDialect] = useState('Indian Sign Language (ISL)');
+  const { dialect, setDialect } = useDialect();
   const [confidenceThreshold, setConfidenceThreshold] = useState('95%');
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [voiceSpeed, setVoiceSpeed] = useState('1.0x (Normal)');

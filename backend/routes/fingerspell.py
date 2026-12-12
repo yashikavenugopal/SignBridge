@@ -86,6 +86,41 @@ except Exception as e:
     logger.warning(f"Could not pre-load fingerspell model: {e}")
 
 
+def get_model_and_device():
+    """Return the singleton pretrained ResNet18 model and compute device."""
+    return _load_model(), _device
+
+
+def get_preprocess_transform():
+    """Return the exact ImageNet preprocessing transform used by the HF model."""
+    return _transform
+
+
+def extract_embedding_from_pil(img: Image.Image) -> torch.Tensor:
+    """
+    Extract a 512-dim visual embedding from the pretrained ResNet18 backbone
+    (prior to the 26-class FC head) without modifying pretrained weights.
+    """
+    model = _load_model()
+    rgb_img = img.convert("RGB")
+    tensor = _transform(rgb_img).unsqueeze(0).to(_device)
+
+    with torch.no_grad():
+        resnet = model.model
+        x = resnet.conv1(tensor)
+        x = resnet.bn1(x)
+        x = resnet.relu(x)
+        x = resnet.maxpool(x)
+        x = resnet.layer1(x)
+        x = resnet.layer2(x)
+        x = resnet.layer3(x)
+        x = resnet.layer4(x)
+        x = resnet.avgpool(x)
+        emb = torch.flatten(x, 1)[0]
+
+    return emb.detach().cpu()
+
+
 def _predict(image_bytes: bytes) -> dict:
     model = _load_model()
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
@@ -151,6 +186,13 @@ def fingerspell():
 
     try:
         result = _predict(image_bytes)
+        # Non-breaking integration: attach custom gesture prediction if a custom HF model is trained
+        try:
+            import custom_gesture_model as cgm
+            if cgm.has_trained_hf_model():
+                result["custom_gesture"] = cgm.predict_hf_from_bytes(image_bytes)
+        except Exception as custom_err:
+            logger.debug(f"Custom gesture check skipped: {custom_err}")
     except Exception as e:
         logger.error(f"Fingerspell prediction failed: {e}")
         return jsonify({"error": f"Prediction failed: {str(e)}"}), 500

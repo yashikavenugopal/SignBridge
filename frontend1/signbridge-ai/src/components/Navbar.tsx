@@ -154,9 +154,9 @@ export const Navbar: React.FC = () => {
           </div>
           {[
             { to: '/dashboard', label: 'Accessibility Hub', icon: Activity },
+            { to: '/conversation', label: 'Two-Way Conversation (ISL)', icon: MessageSquare },
             { to: '/translator', label: 'Sign Translator', icon: Hand },
-            { to: '/sign-trainer', label: 'Personal Sign Trainer', icon: Sparkles },
-            { to: '/conversation', label: 'Two-Way Conversation', icon: MessageSquare },
+            { to: '/sign-trainer', label: 'ISL Sign Trainer', icon: Sparkles },
             { to: '/vision', label: 'Vision Assistant', icon: Eye },
             { to: '/settings', label: 'Settings', icon: Settings },
           ].map((item) => (

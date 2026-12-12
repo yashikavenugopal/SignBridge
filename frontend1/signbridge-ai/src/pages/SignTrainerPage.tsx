@@ -1,9 +1,11 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { AppLayout } from '../layouts/AppLayout';
-import { Camera, CheckCircle, AlertCircle, Loader, Volume2, Type, Hand, Sparkles } from 'lucide-react';
+import { Camera, CheckCircle, AlertCircle, Loader, Volume2, Type, Hand, Sparkles, BookOpen, ShieldCheck } from 'lucide-react';
 import { useGestureEngine } from '../hooks/useGestureEngine';
 import { API_BASE_URL } from '../config';
 import { speak } from '../utils/tts';
+import { IslPracticePanel } from '../components/IslPracticePanel';
+import { CorrectionsManagerPanel } from '../components/CorrectionsManagerPanel';
 
 const CONNECTIONS: [number, number][] = [
   [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
@@ -19,8 +21,8 @@ export const SignTrainerPage: React.FC = () => {
   const videoRef  = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Mode tab: 'words' vs 'letters'
-  const [tab, setTab] = useState<'words' | 'letters'>('words');
+  // Mode tab: 'words' | 'letters' | 'isl-practice' | 'corrections'
+  const [tab, setTab] = useState<'words' | 'letters' | 'isl-practice' | 'corrections'>('words');
 
   // Currently selected target (Word or Letter)
   const [signName, setSignName] = useState('HELLO');
@@ -40,14 +42,19 @@ export const SignTrainerPage: React.FC = () => {
 
   const { isReady, lastLandmarks, getCurrentVector } = useGestureEngine(videoRef);
 
-  // Camera stream
+  // Camera stream (active only in capture tabs)
   useEffect(() => {
     let stream: MediaStream | null = null;
-    navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'user' }, audio: false })
-      .then((s) => { stream = s; if (videoRef.current) videoRef.current.srcObject = s; })
-      .catch(console.error);
+    if (tab === 'words' || tab === 'letters') {
+      navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+        .then((s) => { stream = s; if (videoRef.current) videoRef.current.srcObject = s; })
+        .catch(console.error);
+    } else if (videoRef.current?.srcObject) {
+      (videoRef.current.srcObject as MediaStream).getTracks().forEach(t => t.stop());
+      videoRef.current.srcObject = null;
+    }
     return () => { stream?.getTracks().forEach(t => t.stop()); };
-  }, []);
+  }, [tab]);
 
   // Draw skeleton overlay
   useEffect(() => {
@@ -104,6 +111,48 @@ export const SignTrainerPage: React.FC = () => {
       });
       const data = await res.json();
       if (!res.ok) { setFeedback({ type: 'err', msg: data.error }); return; }
+
+      // Also save hand crop sample to the persistent HF custom gesture extension when available
+      const video = videoRef.current;
+      if (video && video.readyState >= 2 && lastLandmarks?.length) {
+        try {
+          const crop = document.createElement('canvas');
+          crop.width = 224; crop.height = 224;
+          const ctx = crop.getContext('2d');
+          if (ctx) {
+            let minX = 1, minY = 1, maxX = 0, maxY = 0;
+            lastLandmarks.forEach(p => {
+              if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+              if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+            });
+            const m = 0.22;
+            minX = Math.max(0, minX - m); minY = Math.max(0, minY - m);
+            maxX = Math.min(1, maxX + m); maxY = Math.min(1, maxY + m);
+            ctx.drawImage(
+              video,
+              minX * video.videoWidth,
+              minY * video.videoHeight,
+              (maxX - minX) * video.videoWidth,
+              (maxY - minY) * video.videoHeight,
+              0, 0, 224, 224
+            );
+            const imgB64 = crop.toDataURL('image/jpeg', 0.90);
+            await fetch(`${API_BASE_URL}/custom-gestures`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ label, gesture_type: 'static', modality: 'image' }),
+            }).catch(() => {});
+            await fetch(`${API_BASE_URL}/custom-gestures/samples`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ label, image: imgB64 }),
+            }).catch(() => {});
+          }
+        } catch {
+          // Keep landmark collection resilient if image capture fails
+        }
+      }
+
       setFeedback({ type: 'ok', msg: `Sample ${data.count} saved for "${label}"! Vary your hand position slightly.` });
       speak(`Sample ${data.count} saved for ${label}`);
       refreshStatus();
@@ -123,8 +172,17 @@ export const SignTrainerPage: React.FC = () => {
       const res = await fetch(`${API_BASE_URL}/train`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok) { setFeedback({ type: 'err', msg: data.error }); return; }
+      // Also train custom HF image extension silently if >=2 custom image classes exist
+      await fetch(`${API_BASE_URL}/custom-gestures/train`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modality: 'image', epochs: 30 }),
+      }).catch(() => {});
       setTrainResult(data);
-      const msg = `Model trained successfully! ${data.samples} samples across ${data.classes.length} classes.`;
+      const valPct = data.metrics?.heldout_val_accuracy != null
+        ? ` (Validation Accuracy: ${Math.round(data.metrics.heldout_val_accuracy * 100)}%)`
+        : '';
+      const msg = `Model trained successfully! ${data.samples} samples across ${data.classes.length} classes${valPct}.`;
       setFeedback({ type: 'ok', msg });
       speak(`Model trained successfully with ${data.classes.length} signs`);
       refreshStatus();
@@ -158,7 +216,8 @@ export const SignTrainerPage: React.FC = () => {
         const m = 0.22;
         minX = Math.max(0, minX - m); minY = Math.max(0, minY - m);
         maxX = Math.min(1, maxX + m); maxY = Math.min(1, maxY + m);
-        srcX = (1 - maxX) * video.videoWidth;
+        // Raw video element is not horizontally flipped; CSS -scale-x-100 is visual only
+        srcX = minX * video.videoWidth;
         srcY = minY * video.videoHeight;
         srcW = (maxX - minX) * video.videoWidth;
         srcH = (maxY - minY) * video.videoHeight;
@@ -222,6 +281,32 @@ export const SignTrainerPage: React.FC = () => {
             <Type className="w-3.5 h-3.5" />
             <span>Letter Training A–Z</span>
           </button>
+          <button
+            role="tab"
+            aria-selected={tab === 'isl-practice'}
+            onClick={() => { setTab('isl-practice'); setFeedback(null); }}
+            className={`px-5 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
+              tab === 'isl-practice'
+                ? 'bg-[#344E41] text-[#FAF3E8] shadow-xs'
+                : 'text-[#7C6255] hover:text-[#573D32]'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>ISL Practice</span>
+          </button>
+          <button
+            role="tab"
+            aria-selected={tab === 'corrections'}
+            onClick={() => { setTab('corrections'); setFeedback(null); }}
+            className={`px-5 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
+              tab === 'corrections'
+                ? 'bg-[#8C5A3C] text-[#FAF3E8] shadow-xs'
+                : 'text-[#7C6255] hover:text-[#573D32]'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Corrections &amp; Versions</span>
+          </button>
         </div>
 
         {hfStatus && (
@@ -231,6 +316,11 @@ export const SignTrainerPage: React.FC = () => {
         )}
       </div>
 
+      {tab === 'isl-practice' ? (
+        <IslPracticePanel />
+      ) : tab === 'corrections' ? (
+        <CorrectionsManagerPanel onModelUpdated={refreshStatus} />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Camera Stream & Landmark Skeleton */}
         <div className="lg:col-span-7 space-y-5">
@@ -463,6 +553,7 @@ export const SignTrainerPage: React.FC = () => {
           )}
         </div>
       </div>
+      )}
     </AppLayout>
   );
 };

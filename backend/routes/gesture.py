@@ -65,12 +65,19 @@ def classify():
 
     data   = request.get_json(silent=True) or {}
     vector = data.get("vector", [])
+    session_id = data.get("session_id")
 
     if not vector or len(vector) != 63:
         return jsonify({"error": f"'vector' must be a list of 63 floats, got {len(vector)}"}), 400
 
     try:
-        result = gm.classify_vector(vector)
+        result = gm.classify_vector(vector, session_id=session_id)
+        try:
+            import custom_gesture_model as cgm
+            if cgm.has_trained_landmark_model():
+                result["custom_gesture"] = cgm.predict_landmark_frames([vector], mode="custom_only")
+        except Exception:
+            pass
     except RuntimeError as e:
         return jsonify({"error": str(e)}), 400
     except ValueError as e:
@@ -79,6 +86,16 @@ def classify():
         return jsonify({"error": f"Classification failed: {str(e)}"}), 500
 
     return jsonify(result), 200
+
+
+@gesture_bp.route("/classify/reset", methods=["POST", "OPTIONS"])
+def classify_reset():
+    """Reset temporal probability smoothing buffer for a session."""
+    if request.method == "OPTIONS":
+        return jsonify({}), 200
+    data = request.get_json(silent=True) or {}
+    gm.reset_smoothing(data.get("session_id", "default"))
+    return jsonify({"status": "reset"}), 200
 
 
 @gesture_bp.route("/gesture-status", methods=["GET"])

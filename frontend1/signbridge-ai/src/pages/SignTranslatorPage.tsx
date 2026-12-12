@@ -13,10 +13,12 @@ import {
   Type,
   Hand,
   AlertCircle,
+  Mic,
 } from 'lucide-react';
 import { useGestureEngine } from '../hooks/useGestureEngine';
 import { API_BASE_URL } from '../config';
 import { speak } from '../utils/tts';
+import { SpeechToSignPanel } from '../components/SpeechToSignPanel';
 
 const CONNECTIONS: [number, number][] = [
   [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
@@ -31,8 +33,8 @@ export const SignTranslatorPage: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Top-level mode separation: 'words' vs 'letters'
-  const [translatorMode, setTranslatorMode] = useState<'words' | 'letters'>('words');
+  // Top-level mode separation: 'words' vs 'letters' vs 'speech-to-sign'
+  const [translatorMode, setTranslatorMode] = useState<'words' | 'letters' | 'speech-to-sign'>('words');
 
   // Sub-engine selection for single letters: 'hf' (HuggingFace ResNet18) vs 'custom' (MediaPipe Landmark vector)
   const [letterEngine, setLetterEngine] = useState<'hf' | 'custom'>('hf');
@@ -48,7 +50,8 @@ export const SignTranslatorPage: React.FC = () => {
   const [fullSentence, setFullSentence] = useState('');
 
   // HuggingFace prediction state
-  const [hfPrediction, setHfPrediction] = useState<{ letter: string | null; confidence: number; top3?: any[] } | null>(null);
+  const [hfPrediction, setHfPrediction] = useState<{ letter: string | null; confidence: number; top3?: any[]; custom_gesture?: { label: string | null; confidence: number; is_unknown?: boolean } } | null>(null);
+  const [hfSeq, setHfSeq] = useState(0);
   const [isHfPredicting, setIsHfPredicting] = useState(false);
 
   // Auto-append stability buffers & cooldowns
@@ -56,12 +59,72 @@ export const SignTranslatorPage: React.FC = () => {
   const letterStableRef = useRef<{ label: string | null; count: number }>({ label: null, count: 0 });
   const cooldownRef = useRef(false);
 
-  const { isReady, currentGesture, lastLandmarks } = useGestureEngine(videoRef);
+  // Gesture correction feedback state
+  const [showCorrectionBox, setShowCorrectionBox] = useState(false);
+  const [correctionLabel, setCorrectionLabel] = useState('HELLO');
+  const [correctionNotice, setCorrectionNotice] = useState<string | null>(null);
 
-  // Camera stream management
+  const { isReady, currentGesture, lastLandmarks, classificationSeq, getCurrentVector } = useGestureEngine(videoRef);
+
+  const submitPredictionFeedback = async (isCorrect: boolean, overrideLabel?: string) => {
+    const vec = getCurrentVector();
+    if (!vec) {
+      setCorrectionNotice('Place your hand in frame to attach landmark data.');
+      setTimeout(() => setCorrectionNotice(null), 2500);
+      return;
+    }
+    const predictedLabel =
+      translatorMode === 'words'
+        ? (currentGesture?.label || currentGesture?.best_match || null)
+        : letterEngine === 'hf'
+        ? (hfPrediction?.letter || null)
+        : (currentGesture?.label || currentGesture?.best_match || null);
+    const predictedConf =
+      translatorMode === 'words' || letterEngine === 'custom'
+        ? (currentGesture?.confidence || 0)
+        : (hfPrediction?.confidence || 0);
+
+    const targetLabel = isCorrect ? (predictedLabel || '') : (overrideLabel || correctionLabel);
+    if (!targetLabel.trim()) {
+      setCorrectionNotice('Select or enter the correct ISL gesture label.');
+      setTimeout(() => setCorrectionNotice(null), 2500);
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/corrections/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          predicted_label: predictedLabel,
+          predicted_confidence: predictedConf,
+          corrected_label: targetLabel,
+          is_correct: isCorrect,
+          modality: 'landmark',
+          vector: vec,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCorrectionNotice(data.error || 'Could not record feedback.');
+      } else {
+        setCorrectionNotice(
+          isCorrect
+            ? `Confirmed "${targetLabel}" prediction.`
+            : `Saved pending correction → "${targetLabel}" (review in Sign Trainer).`
+        );
+        setShowCorrectionBox(false);
+      }
+    } catch {
+      setCorrectionNotice('Failed to reach correction server.');
+    }
+    setTimeout(() => setCorrectionNotice(null), 3500);
+  };
+
+  // Camera stream management (pauses camera cleanly when in speech-to-sign mode)
   useEffect(() => {
     let stream: MediaStream | null = null;
-    if (isCameraActive) {
+    if (isCameraActive && translatorMode !== 'speech-to-sign') {
       navigator.mediaDevices?.getUserMedia({ video: { width: 1280, height: 720 } })
         .then((s) => { stream = s; if (videoRef.current) videoRef.current.srcObject = s; })
         .catch(console.error);
@@ -70,7 +133,7 @@ export const SignTranslatorPage: React.FC = () => {
       if (v?.srcObject) { (v.srcObject as MediaStream).getTracks().forEach(t => t.stop()); v.srcObject = null; }
     }
     return () => { stream?.getTracks().forEach(t => t.stop()); };
-  }, [isCameraActive]);
+  }, [isCameraActive, translatorMode]);
 
   // Draw MediaPipe landmark skeleton
   useEffect(() => {
@@ -137,7 +200,8 @@ export const SignTranslatorPage: React.FC = () => {
       const margin = 0.22;
       minX = Math.max(0, minX - margin); minY = Math.max(0, minY - margin);
       maxX = Math.min(1, maxX + margin); maxY = Math.min(1, maxY + margin);
-      const srcX = (1 - maxX) * video.videoWidth;
+      // Raw video element is unflipped; CSS -scale-x-100 only affects visual display
+      const srcX = minX * video.videoWidth;
       const srcY = minY * video.videoHeight;
       const srcW = (maxX - minX) * video.videoWidth;
       const srcH = (maxY - minY) * video.videoHeight;
@@ -153,7 +217,10 @@ export const SignTranslatorPage: React.FC = () => {
           body: JSON.stringify({ image: base64 }),
         });
         const data = await res.json();
-        if (res.ok && data) setHfPrediction(data);
+        if (res.ok && data) {
+          setHfPrediction(data);
+          setHfSeq(s => s + 1);
+        }
       } catch {
         setHfPrediction(null);
       } finally {
@@ -164,14 +231,14 @@ export const SignTranslatorPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [translatorMode, letterEngine, isCameraActive, lastLandmarks, isHfPredicting]);
 
-  // Strict Anti-Hallucination Auto-append
+  // Strict Anti-Hallucination Auto-append (triggers ONLY on new classification responses)
   useEffect(() => {
-    if (cooldownRef.current || !lastLandmarks?.length) return;
+    if (cooldownRef.current || !lastLandmarks?.length || translatorMode === 'speech-to-sign') return;
     let autoLabel: string | null = null;
 
     if (translatorMode === 'words') {
       const conf = currentGesture?.confidence || 0;
-      const label = currentGesture?.label || (conf >= 0.45 ? currentGesture?.best_match : null);
+      const label = currentGesture?.label;
 
       if (label && label.length > 1 && conf >= 0.45) {
         if (label === wordStableRef.current.label) {
@@ -179,7 +246,7 @@ export const SignTranslatorPage: React.FC = () => {
         } else {
           wordStableRef.current = { label, count: 1 };
         }
-        if (wordStableRef.current.count >= 6) {
+        if (wordStableRef.current.count >= 3) {
           autoLabel = label;
           wordStableRef.current.count = 0;
         }
@@ -188,15 +255,20 @@ export const SignTranslatorPage: React.FC = () => {
       }
     } else if (translatorMode === 'letters') {
       if (letterEngine === 'hf') {
-        const l = hfPrediction?.letter;
-        const conf = hfPrediction?.confidence || 0;
+        const customLbl = hfPrediction?.custom_gesture && !hfPrediction.custom_gesture.is_unknown
+          ? hfPrediction.custom_gesture.label
+          : null;
+        const l = customLbl || hfPrediction?.letter;
+        const conf = customLbl
+          ? (hfPrediction?.custom_gesture?.confidence || 0)
+          : (hfPrediction?.confidence || 0);
         if (l && conf >= 0.45) {
           if (l === letterStableRef.current.label) {
             letterStableRef.current.count += 1;
           } else {
             letterStableRef.current = { label: l, count: 1 };
           }
-          if (letterStableRef.current.count >= 6) {
+          if (letterStableRef.current.count >= 3) {
             autoLabel = l;
             letterStableRef.current.count = 0;
           }
@@ -205,14 +277,14 @@ export const SignTranslatorPage: React.FC = () => {
         }
       } else {
         const conf = currentGesture?.confidence || 0;
-        const candidate = currentGesture?.label || (conf >= 0.45 ? currentGesture?.best_match : null);
+        const candidate = currentGesture?.label;
         if (candidate && candidate.length === 1 && conf >= 0.45) {
           if (candidate === letterStableRef.current.label) {
             letterStableRef.current.count += 1;
           } else {
             letterStableRef.current = { label: candidate, count: 1 };
           }
-          if (letterStableRef.current.count >= 6) {
+          if (letterStableRef.current.count >= 3) {
             autoLabel = candidate;
             letterStableRef.current.count = 0;
           }
@@ -228,7 +300,7 @@ export const SignTranslatorPage: React.FC = () => {
       setTranscript(prev => [...prev, autoLabel!]);
       if (voiceEnabled) speak(autoLabel!);
     }
-  }, [translatorMode, letterEngine, currentGesture, hfPrediction, voiceEnabled, lastLandmarks]);
+  }, [translatorMode, letterEngine, classificationSeq, hfSeq, voiceEnabled]);
 
   const appendManual = (token: string) => {
     setTranscript(prev => [...prev, token]);
@@ -272,6 +344,10 @@ export const SignTranslatorPage: React.FC = () => {
   const getActiveLetterDisplay = () => {
     if (!lastLandmarks || lastLandmarks.length === 0) return 'Place hand in frame (A–Z)...';
     if (letterEngine === 'hf') {
+      const customG = hfPrediction?.custom_gesture;
+      if (customG && !customG.is_unknown && customG.label && (customG.confidence || 0) >= 0.45) {
+        return `"${customG.label}" (${Math.round(customG.confidence * 100)}%)`;
+      }
       const conf = hfPrediction?.confidence || 0;
       if (conf >= 0.45 && hfPrediction?.letter) {
         return `"${hfPrediction.letter}" (${Math.round(conf * 100)}%)`;
@@ -324,9 +400,24 @@ export const SignTranslatorPage: React.FC = () => {
             <Type className="w-3.5 h-3.5" />
             <span>Single Letters (A–Z)</span>
           </button>
+
+          <button
+            role="tab"
+            aria-selected={translatorMode === 'speech-to-sign'}
+            onClick={() => { setTranslatorMode('speech-to-sign'); setFullSentence(''); }}
+            className={`px-5 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
+              translatorMode === 'speech-to-sign'
+                ? 'bg-[#344E41] text-[#FAF3E8] shadow-xs'
+                : 'text-[#7C6255] hover:text-[#573D32]'
+            }`}
+          >
+            <Mic className="w-3.5 h-3.5" />
+            <span>Speech → Sign</span>
+          </button>
         </div>
 
         {/* Status & Hardware Controls */}
+        {translatorMode !== 'speech-to-sign' && (
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setIsCameraActive(!isCameraActive)}
@@ -373,8 +464,12 @@ export const SignTranslatorPage: React.FC = () => {
             <span className="hidden sm:inline">{voiceEnabled ? 'Voice ON' : 'Voice Muted'}</span>
           </button>
         </div>
+        )}
       </div>
 
+      {translatorMode === 'speech-to-sign' ? (
+        <SpeechToSignPanel />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Camera Feed Column */}
         <div className="lg:col-span-7 space-y-5">
@@ -484,8 +579,8 @@ export const SignTranslatorPage: React.FC = () => {
                     </h3>
                   </div>
                   {((letterEngine === 'hf' &&
-                    hfPrediction?.letter &&
-                    (hfPrediction.confidence || 0) >= 0.45) ||
+                    ((hfPrediction?.custom_gesture && !hfPrediction.custom_gesture.is_unknown && hfPrediction.custom_gesture.label) ||
+                     (hfPrediction?.letter && (hfPrediction.confidence || 0) >= 0.45))) ||
                     (letterEngine === 'custom' &&
                       currentGesture?.best_match &&
                       currentGesture.best_match.length === 1 &&
@@ -494,18 +589,88 @@ export const SignTranslatorPage: React.FC = () => {
                       onClick={() =>
                         appendManual(
                           letterEngine === 'hf'
-                            ? hfPrediction!.letter!
+                            ? ((hfPrediction?.custom_gesture && !hfPrediction.custom_gesture.is_unknown && hfPrediction.custom_gesture.label) || hfPrediction!.letter!)
                             : currentGesture!.best_match!
                         )
                       }
                       className="px-4 py-2 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] font-medium text-xs cursor-pointer transition-colors"
                     >
-                      Add “{letterEngine === 'hf' ? hfPrediction?.letter : currentGesture?.best_match}”
+                      Add “{letterEngine === 'hf'
+                        ? ((hfPrediction?.custom_gesture && !hfPrediction.custom_gesture.is_unknown && hfPrediction.custom_gesture.label) || hfPrediction?.letter)
+                        : currentGesture?.best_match}”
                     </button>
                   )}
                 </>
               )}
             </div>
+          </div>
+
+          {/* Gesture Prediction Confirmation & Correction Bar */}
+          <div className="atelier-panel p-4 rounded-2xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-[#7C6255]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#BC6C4C] font-semibold mr-2">
+                  Prediction Feedback
+                </span>
+                <span>Confirm accurate signs or submit corrections for review.</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => submitPredictionFeedback(true)}
+                  disabled={!lastLandmarks}
+                  className="px-3.5 py-1.5 rounded-full bg-[#344E41]/10 hover:bg-[#344E41] text-[#344E41] hover:text-[#FAF3E8] border border-[#344E41]/25 disabled:opacity-40 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Check className="w-3.5 h-3.5" /> Confirm Correct
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCorrectionBox((v) => !v)}
+                  disabled={!lastLandmarks}
+                  className="px-3.5 py-1.5 rounded-full bg-[#FAF3E8] hover:bg-[#EADBC8] text-[#573D32] border border-[#573D32]/15 disabled:opacity-40 text-xs font-medium cursor-pointer transition-colors"
+                >
+                  {showCorrectionBox ? 'Cancel' : 'Fix Label'}
+                </button>
+              </div>
+            </div>
+
+            {showCorrectionBox && (
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#573D32]/10">
+                <select
+                  aria-label="Select correct ISL gesture"
+                  value={correctionLabel}
+                  onChange={(e) => setCorrectionLabel(e.target.value)}
+                  className="bg-[#FAF3E8] border border-[#573D32]/15 rounded-xl px-3 py-2 text-xs text-[#573D32] focus:outline-none focus:border-[#BC6C4C]"
+                >
+                  {(modelStatus?.classes?.length ? modelStatus.classes : PRESET_WORDS).map((lbl: string) => (
+                    <option key={lbl} value={lbl}>
+                      {lbl}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  aria-label="Or enter custom ISL gesture label"
+                  value={correctionLabel}
+                  onChange={(e) => setCorrectionLabel(e.target.value.toUpperCase())}
+                  placeholder="Or custom ISL label..."
+                  className="flex-1 min-w-[140px] bg-[#FAF3E8] border border-[#573D32]/15 rounded-xl px-3 py-2 text-xs text-[#573D32] focus:outline-none focus:border-[#BC6C4C]"
+                />
+                <button
+                  type="button"
+                  onClick={() => submitPredictionFeedback(false, correctionLabel)}
+                  className="px-4 py-2 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] text-xs font-medium cursor-pointer"
+                >
+                  Save Correction
+                </button>
+              </div>
+            )}
+
+            {correctionNotice && (
+              <p role="status" className="font-mono text-[11px] text-[#344E41]">
+                {correctionNotice}
+              </p>
+            )}
           </div>
 
           {/* Quick Shortcuts Console */}
@@ -646,6 +811,7 @@ export const SignTranslatorPage: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
     </AppLayout>
   );
 };
