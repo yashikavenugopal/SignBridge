@@ -11,6 +11,7 @@ import {
   Eye,
   Settings,
   Sparkles,
+  BookOpen,
 } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 
@@ -24,11 +25,24 @@ export const Navbar: React.FC = () => {
     '/dashboard',
     '/translator',
     '/sign-trainer',
+    '/dictionary',
     '/conversation',
     '/vision',
     '/emergency',
     '/settings',
   ].some((path) => location.pathname.startsWith(path));
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -92,6 +106,12 @@ export const Navbar: React.FC = () => {
               >
                 Philosophy
               </a>
+              <Link
+                to="/dictionary"
+                className="hover:text-[#573D32] transition-colors py-1.5 relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[1.5px] after:bg-[#BC6C4C] hover:after:w-full after:transition-all after:duration-300"
+              >
+                Dictionary
+              </Link>
               <Link
                 to="/translator"
                 className="hover:text-[#573D32] transition-colors py-1.5 relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[1.5px] after:bg-[#344E41] hover:after:w-full after:transition-all after:duration-300 inline-flex items-center gap-1.5"
@@ -157,6 +177,7 @@ export const Navbar: React.FC = () => {
             { to: '/conversation', label: 'Two-Way Conversation (ISL)', icon: MessageSquare },
             { to: '/translator', label: 'Sign Translator', icon: Hand },
             { to: '/sign-trainer', label: 'ISL Sign Trainer', icon: Sparkles },
+            { to: '/dictionary', label: 'ISL Dictionary', icon: BookOpen },
             { to: '/vision', label: 'Vision Assistant', icon: Eye },
             { to: '/settings', label: 'Settings', icon: Settings },
           ].map((item) => (

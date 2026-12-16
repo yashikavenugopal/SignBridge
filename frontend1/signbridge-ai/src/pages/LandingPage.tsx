@@ -95,10 +95,10 @@ export const LandingPage: React.FC = () => {
   const handlePlayAudio = (text: string) => {
     setIsPlayingAudio(true);
     cancelSpeech();
-    speak(text);
-    const wordCount = text.split(' ').length;
-    const estimatedMs = Math.max(1500, wordCount * 350);
-    setTimeout(() => setIsPlayingAudio(false), estimatedMs);
+    speak(text, {
+      onEnd: () => setIsPlayingAudio(false),
+      onError: () => setIsPlayingAudio(false),
+    });
   };
 
   const selectedGestureObj =
@@ -173,19 +173,19 @@ export const LandingPage: React.FC = () => {
 
                     <div className="px-4 sm:px-6">
                       <div className="font-display text-2xl sm:text-[2rem] font-semibold text-[#573D32] tracking-tight tabular-nums leading-none">
-                        99.4<span className="text-[#344E41] text-base sm:text-lg font-medium ml-0.5">%</span>
+                        99.7<span className="text-[#344E41] text-base sm:text-lg font-medium ml-0.5">%</span>
                       </div>
-                      <div className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.16em] text-[#7C6255] mt-2">
-                        ResNet18 Precision
+                      <div className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.16em] text-[#6D5448] mt-2">
+                        ResNet18 Val Acc
                       </div>
                     </div>
 
                     <div className="pl-4 sm:pl-6">
                       <div className="font-display text-2xl sm:text-[2rem] font-semibold text-[#573D32] tracking-tight leading-none">
-                        Zero
+                        128+
                       </div>
-                      <div className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.16em] text-[#7C6255] mt-2">
-                        Video Stored
+                      <div className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.16em] text-[#6D5448] mt-2">
+                        ISL Dictionary Signs
                       </div>
                     </div>
                   </div>

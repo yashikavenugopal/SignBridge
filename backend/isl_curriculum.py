@@ -11,15 +11,20 @@ Strict honesty policy:
 
 import json
 import logging
+import threading
 from typing import Optional
 
 import numpy as np
 
 import gesture_model as gm
+import custom_gesture_model as cgm
 import sign_library
 import storage
 
 logger = logging.getLogger(__name__)
+_ref_lock = threading.Lock()
+_ref_cache_sig: tuple = ()
+_ref_vectors_cache: dict[str, list[np.ndarray]] = {}
 
 # Metadata for signs that have verified recorded 21-point landmark reference poses
 _SIGN_CATALOG_METADATA: dict[str, dict] = {
@@ -168,18 +173,66 @@ def _finger_extension_ratios(vec63: np.ndarray) -> dict[str, float]:
     return ratios
 
 
+def invalidate_cache():
+    global _ref_cache_sig
+    with _ref_lock:
+        _ref_cache_sig = ()
+    sign_library.invalidate_cache()
+
+
+def _refresh_reference_cache():
+    global _ref_cache_sig, _ref_vectors_cache
+
+    with _ref_lock:
+        s_mtime = gm.SAMPLES_FILE.stat().st_mtime if gm.SAMPLES_FILE.exists() else 0.0
+        c_mtime = cgm.LANDMARK_SAMPLES_FILE.stat().st_mtime if cgm.LANDMARK_SAMPLES_FILE.exists() else 0.0
+        verified_lm = storage.get_verified_samples(modality="landmark")
+        v_count = sum(len(v) for v in verified_lm.values())
+        sig = (s_mtime, c_mtime, v_count)
+        if sig == _ref_cache_sig:
+            return
+
+        cache: dict[str, list[np.ndarray]] = {}
+        if gm.SAMPLES_FILE.exists():
+            try:
+                with open(gm.SAMPLES_FILE, encoding="utf-8") as f:
+                    raw = json.load(f)
+                for lbl, vec_list in raw.items():
+                    norm_lbl = lbl.strip().upper()
+                    for v in vec_list:
+                        if len(v) == 63:
+                            cache.setdefault(norm_lbl, []).append(np.asarray(v, dtype=np.float32))
+            except Exception as e:
+                logger.warning(f"Failed caching samples.json references: {e}")
+
+        for lbl, records in verified_lm.items():
+            norm_lbl = lbl.strip().upper()
+            for r in records:
+                vec = r.get("vector")
+                if vec and len(vec) == 63:
+                    cache.setdefault(norm_lbl, []).append(np.asarray(vec, dtype=np.float32))
+
+        if cgm.LANDMARK_SAMPLES_FILE.exists():
+            try:
+                with open(cgm.LANDMARK_SAMPLES_FILE, encoding="utf-8") as f:
+                    c_raw = json.load(f)
+                for lbl, records in c_raw.items():
+                    norm_lbl = lbl.strip().upper()
+                    for r in records:
+                        frames = r.get("frames") or []
+                        if frames and len(frames[0]) == 63:
+                            cache.setdefault(norm_lbl, []).append(np.asarray(frames[0], dtype=np.float32))
+            except Exception as e:
+                logger.warning(f"Failed caching custom landmark references: {e}")
+
+        _ref_vectors_cache = cache
+        _ref_cache_sig = sig
+
+
 def _load_target_reference_vectors(target_sign: str) -> list[np.ndarray]:
-    vecs: list[np.ndarray] = []
-    if gm.SAMPLES_FILE.exists():
-        try:
-            with open(gm.SAMPLES_FILE, encoding="utf-8") as f:
-                raw = json.load(f)
-            for v in raw.get(target_sign, []):
-                if len(v) == 63:
-                    vecs.append(np.asarray(v, dtype=np.float32))
-        except Exception:
-            pass
-    return vecs
+    _refresh_reference_cache()
+    with _ref_lock:
+        return list(_ref_vectors_cache.get(target_sign.strip().upper(), []))
 
 
 def get_curriculum() -> dict:

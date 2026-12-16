@@ -10,67 +10,20 @@ Endpoints:
   POST /custom-gestures/test     — Test the updated/integrated model (alias: /custom-gestures/predict)
 """
 
-import base64
 import logging
 from flask import Blueprint, request, jsonify
 
 import custom_gesture_model as cgm
+from request_utils import PayloadTooLargeError, extract_multi_image_frames
 
 logger = logging.getLogger(__name__)
 
 custom_gestures_bp = Blueprint("custom_gestures", __name__)
 
 
-def _decode_base64_image(raw_str: str) -> bytes:
-    if not isinstance(raw_str, str) or not raw_str.strip():
-        raise ValueError("Empty base64 image string.")
-    img_str = raw_str.strip()
-    if "," in img_str:
-        img_str = img_str.split(",", 1)[1].strip()
-    missing = len(img_str) % 4
-    if missing:
-        img_str += "=" * (4 - missing)
-    try:
-        return base64.b64decode(img_str)
-    except Exception as e:
-        raise ValueError(f"Invalid base64 encoding: {e}") from e
-
-
 def _extract_request_image_frames() -> list[bytes]:
-    """Extract 1 (static) or N (dynamic) image byte payloads from multipart or JSON request."""
-    frames: list[bytes] = []
-
-    # Multipart files: supports 'images', 'frames', 'image', or 'file'
-    for field in ("images", "frames"):
-        if field in request.files:
-            for f in request.files.getlist(field):
-                data = f.read()
-                if data:
-                    frames.append(data)
-    if not frames:
-        for field in ("image", "file"):
-            if field in request.files:
-                for f in request.files.getlist(field):
-                    data = f.read()
-                    if data:
-                        frames.append(data)
-                if frames:
-                    break
-
-    if frames:
-        return frames
-
-    # JSON body fallback: supports 'images' / 'frames' list OR single 'image' / 'imageData'
-    data = request.get_json(silent=True) or {}
-    raw_list = data.get("images") or data.get("frames")
-    if isinstance(raw_list, list) and raw_list:
-        return [_decode_base64_image(item) for item in raw_list]
-
-    single = data.get("image") or data.get("imageData")
-    if single:
-        return [_decode_base64_image(single)]
-
-    return []
+    """Extract 1 (static) or N (dynamic) validated image byte payloads via shared request_utils."""
+    return extract_multi_image_frames(request)
 
 
 @custom_gestures_bp.route("/custom-gestures", methods=["POST", "OPTIONS"])
@@ -166,6 +119,8 @@ def submit_custom_sample():
     # Otherwise extract image(s)
     try:
         frames_bytes = _extract_request_image_frames()
+    except PayloadTooLargeError as e:
+        return jsonify({"error": str(e)}), 413
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
@@ -289,6 +244,8 @@ def test_custom_gesture_model():
     # Image testing path (HF ResNet18 + custom head)
     try:
         frames_bytes = _extract_request_image_frames()
+    except PayloadTooLargeError as e:
+        return jsonify({"error": str(e)}), 413
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 

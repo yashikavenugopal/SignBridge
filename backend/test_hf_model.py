@@ -21,7 +21,9 @@ print("MediaPipe task saved at:", mediapipe_path)
 class SignLanguageModel(nn.Module):
     def __init__(self, num_classes=26, pretrained=False):
         super().__init__()
-        self.model = models.resnet18(pretrained=pretrained)
+        self.model = models.resnet18(
+            weights=models.ResNet18_Weights.DEFAULT if pretrained else None
+        )
         self.model.fc = nn.Sequential(
             nn.Dropout(0.5),
             nn.Linear(512, 512),
@@ -35,7 +37,7 @@ class SignLanguageModel(nn.Module):
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model = SignLanguageModel(num_classes=26)
-checkpoint = torch.load(model_path, map_location=device)
+checkpoint = torch.load(model_path, map_location=device, weights_only=False)
 model.load_state_dict(checkpoint['model_state_dict'])
 model.to(device)
 model.eval()

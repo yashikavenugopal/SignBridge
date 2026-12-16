@@ -1,6 +1,7 @@
 import os
 import json
 import pickle
+import shutil
 import logging
 import threading
 from collections import deque
@@ -14,16 +15,39 @@ from sklearn.model_selection import StratifiedShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+import storage
+
 logger = logging.getLogger(__name__)
 
 # ── Persistent paths anchored relative to backend/ (independent of CWD) ───────
 _BASE_DIR = Path(__file__).resolve().parent
+_DEFAULT_DATA_DIR = (_BASE_DIR / "gesture_data").resolve()
 DATA_DIR = Path(os.getenv("GESTURE_DATA_DIR", str(_BASE_DIR / "gesture_data")))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 SAMPLES_FILE = DATA_DIR / "samples.json"     # raw collected 63-dim landmark vectors
 MODEL_FILE = DATA_DIR / "model.pkl"          # trained sklearn Pipeline + metadata
 METADATA_FILE = DATA_DIR / "metadata.json"   # human-readable class_to_id & evaluation metrics
+VERSIONS_DIR = DATA_DIR / "versions"         # backed-up checkpoints for rollback
+
+
+def _should_sync_sqlite() -> bool:
+    """Sync SQLite only on primary data dir or when test explicitly sets SIGNBRIDGE_DB_PATH."""
+    if os.getenv("SIGNBRIDGE_DB_PATH"):
+        return True
+    try:
+        return DATA_DIR.resolve() == _DEFAULT_DATA_DIR
+    except Exception:
+        return False
+
+
+def _base_labels_set() -> set[str]:
+    return {
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+        "EAT", "HELP", "HELLO", "IS", "MY", "NAME", "NO", "PLEASE", "SORRY",
+        "THANK YOU", "WATER", "YES",
+    }
 
 # ── Module-level state (loaded once at startup) ───────────────────────────────
 _lock = threading.Lock()
@@ -93,6 +117,20 @@ def _l2_normalize(vec: np.ndarray) -> np.ndarray:
 
 
 # ── Boot: load persisted samples and model ────────────────────────────────────
+def _configure_single_thread_inference(pipe):
+    """Avoid joblib thread-pool dispatch overhead on single-frame predict_proba calls."""
+    if pipe is None:
+        return pipe
+    try:
+        if hasattr(pipe, "named_steps") and "clf" in pipe.named_steps:
+            pipe.named_steps["clf"].n_jobs = 1
+        elif hasattr(pipe, "n_jobs"):
+            pipe.n_jobs = 1
+    except Exception:
+        pass
+    return pipe
+
+
 def _load_state():
     global _samples, _model, _classes, _class_to_id, _id_to_class
     global _centroids, _centroid_thresholds, _class_normed_samples, _nn_thresholds
@@ -113,8 +151,13 @@ def _load_state():
         try:
             with open(MODEL_FILE, "rb") as f:
                 payload = pickle.load(f)
-            _model = payload["model"]
-            _classes = list(payload.get("classes", []))
+            _model = _configure_single_thread_inference(payload["model"])
+            model_classes = [str(c) for c in getattr(_model, "classes_", [])]
+            _classes = list(payload.get("classes", [])) or model_classes
+            if model_classes and set(_classes) != set(model_classes):
+                raise ValueError(
+                    f"Model checkpoint incompatible: classes {len(_classes)} != estimator classes {len(model_classes)}"
+                )
             _class_to_id = payload.get("class_to_id") or {c: i for i, c in enumerate(_classes)}
             _id_to_class = {int(v): k for k, v in _class_to_id.items()}
             _centroids = payload.get("centroids", {})
@@ -132,8 +175,126 @@ def _load_state():
         except Exception as e:
             logger.warning(f"Could not load model file: {e}")
 
+    if not _class_to_id and METADATA_FILE.exists():
+        try:
+            with open(METADATA_FILE, encoding="utf-8") as f:
+                meta = json.load(f)
+            if isinstance(meta.get("class_to_id"), dict):
+                _class_to_id = {str(k): int(v) for k, v in meta["class_to_id"].items()}
+                _id_to_class = {int(v): k for k, v in _class_to_id.items()}
+        except Exception as e:
+            logger.warning(f"Could not load metadata fallback: {e}")
+
 
 _load_state()
+
+
+def _assign_monotonic_class_ids(classes: list[str]) -> dict[str, int]:
+    """Preserve previously assigned class IDs and append only new labels sequentially."""
+    existing_map: dict[str, int] = dict(_class_to_id)
+    if METADATA_FILE.exists():
+        try:
+            with open(METADATA_FILE, encoding="utf-8") as f:
+                meta = json.load(f)
+            for k, v in (meta.get("class_to_id") or {}).items():
+                existing_map.setdefault(str(k), int(v))
+        except Exception:
+            pass
+    if _should_sync_sqlite():
+        for k, v in storage.get_persisted_class_map().items():
+            existing_map.setdefault(k, v)
+
+    out: dict[str, int] = {}
+    used_ids: set[int] = set()
+    for c in classes:
+        if c in existing_map and existing_map[c] not in used_ids:
+            cid = int(existing_map[c])
+            out[c] = cid
+            used_ids.add(cid)
+
+    next_id = (max(used_ids) + 1) if used_ids else 0
+    for c in classes:
+        if c not in out:
+            while next_id in used_ids:
+                next_id += 1
+            out[c] = next_id
+            used_ids.add(next_id)
+            next_id += 1
+    return out
+
+
+def _backup_existing_model_if_needed(classes_hint: list[str]):
+    """Snapshot pre-existing model.pkl into versions/ and SQLite before overwriting."""
+    if not MODEL_FILE.exists():
+        return
+    VERSIONS_DIR.mkdir(parents=True, exist_ok=True)
+    baseline_path = VERSIONS_DIR / "model_v1_baseline.pkl"
+    if not baseline_path.exists():
+        shutil.copy2(MODEL_FILE, baseline_path)
+
+    if _should_sync_sqlite():
+        existing_versions = storage.list_model_versions("landmark")
+        if not existing_versions:
+            storage.record_model_version(
+                model_type="landmark",
+                version_tag="v1_baseline",
+                checkpoint_path=str(baseline_path),
+                classes=_classes or classes_hint,
+                metrics=_metrics or {"note": "Pre-existing model checkpoint preserved before update"},
+                sample_counts={k: len(v) for k, v in _samples.items()},
+                is_active=True,
+                notes="Automatic backup prior to model update.",
+            )
+
+
+def _sync_external_caches():
+    """Refresh dependent curriculum/dictionary caches and SQLite metadata after training."""
+    if _should_sync_sqlite():
+        try:
+            storage.sync_gesture_labels(_classes, _class_to_id, base_labels=_base_labels_set())
+            storage.sync_isl_recognition_support(set(_classes))
+        except Exception as e:
+            logger.warning(f"Failed SQLite sync after gesture training: {e}")
+
+    for mod_name in ("sign_library", "isl_curriculum", "isl_dictionary"):
+        try:
+            mod = __import__(mod_name)
+            if hasattr(mod, "invalidate_cache"):
+                mod.invalidate_cache()
+            if mod_name == "isl_dictionary" and hasattr(mod, "seed_dictionary_if_needed"):
+                mod.seed_dictionary_if_needed(force_sync=True)
+        except Exception:
+            pass
+
+
+def ensure_validated_active_model() -> Optional[dict]:
+    """
+    Validate startup model compatibility & OOD readiness.
+    If a legacy 2-key RandomForest model lacks OOD prototypes/metadata, backs it up
+    as v1_baseline and upgrades cleanly from samples.json. Also syncs gesture_labels.
+    """
+    if not _should_sync_sqlite():
+        return None
+    needs_upgrade = (
+        _samples
+        and len(_samples) >= 2
+        and all(len(v) >= MIN_SAMPLES_PER_CLASS for v in _samples.values())
+        and (
+            _model is None
+            or not _class_normed_samples
+            or not METADATA_FILE.exists()
+            or _expected_feature_dim != 77
+        )
+    )
+    if needs_upgrade:
+        logger.info("Legacy gesture model lacks OOD prototypes/metadata — backing up and upgrading to 77-d pipeline...")
+        try:
+            return train_model()
+        except Exception as e:
+            logger.warning(f"Legacy model upgrade skipped: {e}")
+    elif _classes:
+        _sync_external_caches()
+    return None
 
 
 def reload_state() -> dict:
@@ -152,25 +313,43 @@ def add_sample(label: str, vector: list[float]) -> dict:
 
     arr = _validate_vector(vector)
     clean_vec = [float(x) for x in arr]
+    vec_hash = storage.compute_vector_hash(clean_vec)
 
     with _lock:
         if label not in _samples:
             _samples[label] = []
-        _samples[label].append(clean_vec)
+        # Skip consecutive identical/frozen frames to avoid duplicate bloat
+        duplicate = False
+        if _samples[label] and storage.compute_vector_hash(_samples[label][-1]) == vec_hash:
+            duplicate = True
+        else:
+            _samples[label].append(clean_vec)
+            _persist_samples()
         count = len(_samples[label])
-        _persist_samples()
 
-    return {"label": label, "count": count}
+    if _should_sync_sqlite():
+        try:
+            cid = _class_to_id.get(label)
+            storage.upsert_gesture_label(
+                label,
+                class_id=cid,
+                category="Custom Gesture" if label not in _base_labels_set() else "Base Dataset",
+                is_custom=0 if label in _base_labels_set() else 1,
+            )
+        except Exception as e:
+            logger.warning(f"Could not sync gesture label '{label}' to SQLite: {e}")
+
+    return {"label": label, "count": count, "duplicate": duplicate}
 
 
-def _build_pipeline() -> Pipeline:
+def _build_pipeline(n_jobs: int = 1) -> Pipeline:
     return Pipeline([
         ("scaler", StandardScaler()),
         ("clf", ExtraTreesClassifier(
             n_estimators=300,
             min_samples_leaf=1,
             class_weight="balanced",
-            n_jobs=-1,
+            n_jobs=n_jobs,
             random_state=42,
         )),
     ])
@@ -200,7 +379,8 @@ def train_model() -> dict:
             )
 
         classes = sorted(_samples.keys())
-        class_to_id = {c: i for i, c in enumerate(classes)}
+        _backup_existing_model_if_needed(classes)
+        class_to_id = _assign_monotonic_class_ids(classes)
         id_to_class = {i: c for c, i in class_to_id.items()}
 
         X_raw_list, y_list = [], []
@@ -290,12 +470,28 @@ def train_model() -> dict:
             "trained_at": trained_at,
         }
 
-        tmp_pkl = MODEL_FILE.with_suffix(".pkl.tmp")
-        with open(tmp_pkl, "wb") as f:
+        VERSIONS_DIR.mkdir(parents=True, exist_ok=True)
+        existing_ckpts = sorted(VERSIONS_DIR.glob("model_v*.pkl"))
+        ver_tag = f"v{len(existing_ckpts) + 1}_train"
+        if _should_sync_sqlite():
+            existing_tags = {v["version_tag"] for v in storage.list_model_versions("landmark")}
+            idx_tag = max(len(existing_tags), len(existing_ckpts)) + 1
+            while f"v{idx_tag}" in existing_tags:
+                idx_tag += 1
+            ver_tag = f"v{idx_tag}"
+
+        ckpt_path = VERSIONS_DIR / f"model_{ver_tag}.pkl"
+        tmp_ver = ckpt_path.with_suffix(".pkl.tmp")
+        with open(tmp_ver, "wb") as f:
             pickle.dump(payload, f)
+        tmp_ver.replace(ckpt_path)
+
+        tmp_pkl = MODEL_FILE.with_suffix(".pkl.tmp")
+        shutil.copy2(ckpt_path, tmp_pkl)
         tmp_pkl.replace(MODEL_FILE)
 
         meta_json = {
+            "version_tag": ver_tag,
             "classes": classes,
             "class_to_id": class_to_id,
             "feature_dim": int(X_feat.shape[1]),
@@ -309,7 +505,22 @@ def train_model() -> dict:
             json.dump(meta_json, f, indent=2)
         tmp_meta.replace(METADATA_FILE)
 
-        _model = final_pipe
+        if _should_sync_sqlite():
+            try:
+                storage.record_model_version(
+                    model_type="landmark",
+                    version_tag=ver_tag,
+                    checkpoint_path=str(ckpt_path),
+                    classes=classes,
+                    metrics=metrics,
+                    sample_counts={lbl: len(_samples[lbl]) for lbl in classes},
+                    is_active=True,
+                    notes=f"Trained {len(classes)} classes ({len(X_raw)} total samples).",
+                )
+            except Exception as e:
+                logger.warning(f"Failed recording landmark model version: {e}")
+
+        _model = _configure_single_thread_inference(final_pipe)
         _classes = classes
         _class_to_id = class_to_id
         _id_to_class = id_to_class
@@ -323,12 +534,15 @@ def train_model() -> dict:
         _session_histories.clear()
 
         logger.info(
-            f"Landmark model trained: {len(X_raw)} samples, {len(classes)} classes, "
+            f"Landmark model trained ({ver_tag}): {len(X_raw)} samples, {len(classes)} classes, "
             f"heldout_val_acc={metrics['heldout_val_accuracy']}"
         )
 
+    _sync_external_caches()
+
     return {
         "status": "trained",
+        "version_tag": ver_tag,
         "samples": int(len(X_raw)),
         "classes": classes,
         "class_to_id": class_to_id,
@@ -342,13 +556,23 @@ def reset_smoothing(session_id: str = "default"):
         _session_histories.pop(session_id, None)
 
 
-def classify_vector(vector: list[float], session_id: Optional[str] = None) -> dict:
+def classify_vector(
+    vector: list[float],
+    session_id: Optional[str] = None,
+    threshold_override: Optional[float] = None,
+) -> dict:
     """
     Run inference on one 63-dim normalized hand landmark vector.
     Uses identical preprocessing as training, optional temporal probability smoothing,
     and cosine-similarity OOD gating to reject unknown gestures safely.
     """
     arr = _validate_vector(vector)
+    active_threshold = CONFIDENCE_THRESHOLD
+    if threshold_override is not None:
+        try:
+            active_threshold = max(0.25, min(0.95, float(threshold_override)))
+        except (TypeError, ValueError):
+            active_threshold = CONFIDENCE_THRESHOLD
 
     with _lock:
         if _model is None:
@@ -393,7 +617,7 @@ def classify_vector(vector: list[float], session_id: Optional[str] = None) -> di
             c_vec = np.asarray(_centroids[best_match], dtype=np.float32)
             centroid_sim = round(float(np.dot(v_norm, c_vec)), 4)
 
-        is_unknown = not (confidence >= CONFIDENCE_THRESHOLD and ood_ok)
+        is_unknown = not (confidence >= active_threshold and ood_ok)
         label = None if is_unknown else best_match
         class_id = _class_to_id.get(best_match)
 
@@ -406,7 +630,7 @@ def classify_vector(vector: list[float], session_id: Optional[str] = None) -> di
         "nn_similarity": nn_sim,
         "is_unknown": is_unknown,
         "top3": top3,
-        "threshold": CONFIDENCE_THRESHOLD,
+        "threshold": active_threshold,
         "smoothed": bool(session_id),
     }
 

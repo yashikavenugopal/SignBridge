@@ -1,7 +1,12 @@
+import logging
+import threading
 from flask import Blueprint, request, jsonify
 import gesture_model as gm
 
+logger = logging.getLogger(__name__)
 gesture_bp = Blueprint("gesture", __name__)
+_train_job_lock = threading.Lock()
+_train_job_state = {"state": "idle", "error": None, "last_result": None}
 
 
 @gesture_bp.route("/collect", methods=["POST", "OPTIONS"])
@@ -35,11 +40,36 @@ def collect():
 def train():
     """
     POST /train
-    No body required. Trains RandomForest on all collected samples.
-    Returns { status, samples, classes } or { error }.
+    Optional JSON body: { "async": false }
+    Trains ExtraTrees classifier on all collected samples synchronously by default,
+    or in a background thread when async=true (returning 202).
     """
     if request.method == "OPTIONS":
         return jsonify({}), 200
+
+    data = request.get_json(silent=True) or {}
+    run_async = bool(data.get("async", False)) if isinstance(data, dict) else False
+
+    if run_async:
+        with _train_job_lock:
+            if _train_job_state["state"] == "training":
+                return jsonify({"status": "training", "message": "Training already in progress."}), 202
+            _train_job_state["state"] = "training"
+            _train_job_state["error"] = None
+
+        def _worker():
+            try:
+                res = gm.train_model()
+                with _train_job_lock:
+                    _train_job_state["state"] = "trained"
+                    _train_job_state["last_result"] = res
+            except Exception as exc:
+                with _train_job_lock:
+                    _train_job_state["state"] = "failed"
+                    _train_job_state["error"] = str(exc)
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return jsonify({"status": "training", "async": True}), 202
 
     try:
         result = gm.train_model()
@@ -63,21 +93,35 @@ def classify():
     if request.method == "OPTIONS":
         return jsonify({}), 200
 
-    data   = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True) or {}
     vector = data.get("vector", [])
+    sequence = data.get("sequence") or data.get("frames")
     session_id = data.get("session_id")
+    threshold_override = data.get("confidence_threshold")
 
     if not vector or len(vector) != 63:
         return jsonify({"error": f"'vector' must be a list of 63 floats, got {len(vector)}"}), 400
 
     try:
-        result = gm.classify_vector(vector, session_id=session_id)
+        result = gm.classify_vector(
+            vector,
+            session_id=session_id,
+            threshold_override=threshold_override,
+        )
         try:
             import custom_gesture_model as cgm
             if cgm.has_trained_landmark_model():
-                result["custom_gesture"] = cgm.predict_landmark_frames([vector], mode="custom_only")
-        except Exception:
-            pass
+                frames_input = (
+                    sequence
+                    if isinstance(sequence, list) and len(sequence) >= 2
+                    else [vector]
+                )
+                result["custom_gesture"] = cgm.predict_landmark_frames(
+                    frames_input,
+                    mode="custom_only",
+                )
+        except Exception as custom_err:
+            logger.warning(f"Custom landmark classification check skipped: {custom_err}")
     except RuntimeError as e:
         return jsonify({"error": str(e)}), 400
     except ValueError as e:
@@ -105,4 +149,7 @@ def gesture_status():
     Returns model state, class list, total + per-class sample counts.
     Always returns 200 — safe to poll on app mount.
     """
-    return jsonify(gm.get_status()), 200
+    status = gm.get_status()
+    with _train_job_lock:
+        status["training_job"] = dict(_train_job_state)
+    return jsonify(status), 200

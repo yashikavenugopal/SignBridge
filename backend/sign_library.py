@@ -15,6 +15,7 @@ Strict honesty & dialect policy:
 
 import json
 import logging
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -22,8 +23,10 @@ import numpy as np
 
 import gesture_model as gm
 import custom_gesture_model as cgm
+import storage
 
 logger = logging.getLogger(__name__)
+_cache_lock = threading.Lock()
 
 # In-memory medoid pose cache (rebuilt automatically when dataset mtimes change)
 _cache_sig: tuple = ()
@@ -47,81 +50,105 @@ def _compute_medoid_points(vectors: list[list[float]]) -> list[list[float]]:
     return _vector63_to_points21(arr[best_idx].tolist())
 
 
+def invalidate_cache():
+    global _cache_sig
+    with _cache_lock:
+        _cache_sig = ()
+
+
 def _refresh_cache():
     global _cache_sig, _word_poses, _asl_letter_poses
 
-    s_mtime = gm.SAMPLES_FILE.stat().st_mtime if gm.SAMPLES_FILE.exists() else 0.0
-    c_mtime = cgm.LANDMARK_SAMPLES_FILE.stat().st_mtime if cgm.LANDMARK_SAMPLES_FILE.exists() else 0.0
-    sig = (s_mtime, c_mtime)
-    if sig == _cache_sig:
-        return
+    with _cache_lock:
+        s_mtime = gm.SAMPLES_FILE.stat().st_mtime if gm.SAMPLES_FILE.exists() else 0.0
+        c_mtime = cgm.LANDMARK_SAMPLES_FILE.stat().st_mtime if cgm.LANDMARK_SAMPLES_FILE.exists() else 0.0
+        verified_lm = storage.get_verified_samples(modality="landmark")
+        v_count = sum(len(v) for v in verified_lm.values())
+        sig = (s_mtime, c_mtime, v_count)
+        if sig == _cache_sig:
+            return
 
-    word_poses: dict[str, dict] = {}
-    asl_letters: dict[str, dict] = {}
+        word_poses: dict[str, dict] = {}
+        asl_letters: dict[str, dict] = {}
 
-    if gm.SAMPLES_FILE.exists():
-        try:
-            with open(gm.SAMPLES_FILE, encoding="utf-8") as f:
-                raw = json.load(f)
-            for label, vecs in raw.items():
-                if not vecs:
-                    continue
-                norm_lbl = label.strip().upper()
-                points = _compute_medoid_points(vecs)
-                entry = {
+        if gm.SAMPLES_FILE.exists():
+            try:
+                with open(gm.SAMPLES_FILE, encoding="utf-8") as f:
+                    raw = json.load(f)
+                for label, vecs in raw.items():
+                    if not vecs:
+                        continue
+                    norm_lbl = label.strip().upper()
+                    points = _compute_medoid_points(vecs)
+                    entry = {
+                        "label": norm_lbl,
+                        "asset_type": "landmark_pose",
+                        "gesture_type": "static",
+                        "frames": [points],
+                        "sample_count": len(vecs),
+                        "source": "project_landmark_dataset",
+                    }
+                    if len(norm_lbl) == 1 and "A" <= norm_lbl <= "Z":
+                        asl_letters[norm_lbl] = entry
+                    else:
+                        word_poses[norm_lbl] = entry
+            except Exception as e:
+                logger.warning(f"Failed loading base landmark poses for sign_library: {e}")
+
+        for label, records in verified_lm.items():
+            vecs = [r["vector"] for r in records if r.get("vector") and len(r["vector"]) == 63]
+            if not vecs:
+                continue
+            norm_lbl = label.strip().upper()
+            if norm_lbl not in word_poses and not (len(norm_lbl) == 1 and "A" <= norm_lbl <= "Z"):
+                word_poses[norm_lbl] = {
                     "label": norm_lbl,
                     "asset_type": "landmark_pose",
                     "gesture_type": "static",
-                    "frames": [points],
+                    "frames": [_compute_medoid_points(vecs)],
                     "sample_count": len(vecs),
-                    "source": "project_landmark_dataset",
+                    "source": "verified_correction_dataset",
                 }
-                if len(norm_lbl) == 1 and "A" <= norm_lbl <= "Z":
-                    asl_letters[norm_lbl] = entry
-                else:
-                    word_poses[norm_lbl] = entry
-        except Exception as e:
-            logger.warning(f"Failed loading base landmark poses for sign_library: {e}")
 
-    # Merge custom trained landmark gestures (supports dynamic multi-frame sequences too)
-    if cgm.LANDMARK_SAMPLES_FILE.exists():
-        try:
-            with open(cgm.LANDMARK_SAMPLES_FILE, encoding="utf-8") as f:
-                c_raw = json.load(f)
-            for label, records in c_raw.items():
-                if not records:
-                    continue
-                norm_lbl = label.strip().upper()
-                first_frames = records[0].get("frames", [])
-                if not first_frames:
-                    continue
-                g_type = records[0].get("gesture_type", "static")
-                if g_type == "dynamic" and len(first_frames) >= 2:
-                    frames_21 = [_vector63_to_points21(fr) for fr in first_frames]
-                    asset_type = "landmark_sequence"
-                else:
-                    all_single = [r["frames"][0] for r in records if r.get("frames")]
-                    frames_21 = [_compute_medoid_points(all_single)]
-                    asset_type = "landmark_pose"
+        # Merge custom trained landmark gestures (supports dynamic multi-frame sequences too)
+        if cgm.LANDMARK_SAMPLES_FILE.exists():
+            try:
+                with open(cgm.LANDMARK_SAMPLES_FILE, encoding="utf-8") as f:
+                    c_raw = json.load(f)
+                for label, records in c_raw.items():
+                    if not records:
+                        continue
+                    norm_lbl = label.strip().upper()
+                    first_frames = records[0].get("frames", [])
+                    if not first_frames:
+                        continue
+                    g_type = records[0].get("gesture_type", "static")
+                    if g_type == "dynamic" and len(first_frames) >= 2:
+                        frames_21 = [_vector63_to_points21(fr) for fr in first_frames]
+                        asset_type = "landmark_sequence"
+                    else:
+                        all_single = [r["frames"][0] for r in records if r.get("frames")]
+                        frames_21 = [_compute_medoid_points(all_single)]
+                        asset_type = "landmark_pose"
 
-                entry = {
-                    "label": norm_lbl,
-                    "asset_type": asset_type,
-                    "gesture_type": g_type,
-                    "frames": frames_21,
-                    "sample_count": len(records),
-                    "source": "custom_landmark_dataset",
-                }
-                if len(norm_lbl) == 1 and "A" <= norm_lbl <= "Z":
-                    asl_letters[norm_lbl] = entry
-                else:
-                    word_poses[norm_lbl] = entry
-        except Exception as e:
-            logger.warning(f"Failed loading custom landmark poses for sign_library: {e}")
+                    entry = {
+                        "label": norm_lbl,
+                        "asset_type": asset_type,
+                        "gesture_type": g_type,
+                        "frames": frames_21,
+                        "sample_count": len(records),
+                        "source": "custom_landmark_dataset",
+                    }
+                    if len(norm_lbl) == 1 and "A" <= norm_lbl <= "Z":
+                        asl_letters[norm_lbl] = entry
+                    elif norm_lbl not in word_poses:
+                        word_poses[norm_lbl] = entry
+            except Exception as e:
+                logger.warning(f"Failed loading custom landmark poses for sign_library: {e}")
 
-    _word_poses = word_poses
-    _asl_letter_poses = asl_letters
-    _cache_sig = sig
+        _word_poses = word_poses
+        _asl_letter_poses = asl_letters
+        _cache_sig = sig
 
 
 def get_available_vocabulary(dialect: str = "Indian Sign Language (ISL)") -> dict:

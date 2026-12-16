@@ -11,6 +11,7 @@ Endpoints:
 """
 
 import logging
+import threading
 from flask import Blueprint, request, jsonify
 
 import gesture_model as gm
@@ -20,6 +21,8 @@ import storage
 logger = logging.getLogger(__name__)
 
 corrections_bp = Blueprint("corrections", __name__)
+_retrain_lock = threading.Lock()
+_retrain_state = {"state": "idle", "error": None, "last_result": None}
 
 
 @corrections_bp.route("/corrections/submit", methods=["POST", "OPTIONS"])
@@ -110,6 +113,28 @@ def retrain_from_corrections():
     data = request.get_json(silent=True) or {}
     force = bool(data.get("force", False))
     notes = (data.get("notes") or "").strip()
+    run_async = bool(data.get("async", False))
+
+    if run_async:
+        with _retrain_lock:
+            if _retrain_state["state"] == "training":
+                return jsonify({"status": "training", "message": "Retraining already in progress."}), 202
+            _retrain_state["state"] = "training"
+            _retrain_state["error"] = None
+
+        def _worker():
+            try:
+                res = model_versioning.controlled_retrain(force=force, notes=notes)
+                with _retrain_lock:
+                    _retrain_state["state"] = "done"
+                    _retrain_state["last_result"] = res
+            except Exception as exc:
+                with _retrain_lock:
+                    _retrain_state["state"] = "failed"
+                    _retrain_state["error"] = str(exc)
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return jsonify({"status": "training", "async": True}), 202
 
     try:
         result = model_versioning.controlled_retrain(force=force, notes=notes)
@@ -122,6 +147,12 @@ def retrain_from_corrections():
     if not result.get("promoted", False):
         return jsonify(result), 409
     return jsonify(result), 200
+
+
+@corrections_bp.route("/corrections/retrain/status", methods=["GET"])
+def retrain_status():
+    with _retrain_lock:
+        return jsonify(dict(_retrain_state)), 200
 
 
 @corrections_bp.route("/models/versions", methods=["GET"])

@@ -197,6 +197,9 @@ def _load_state():
             _custom_landmark_meta = {
                 "classes": payload["classes"],
                 "gesture_types": payload.get("gesture_types", {}),
+                "feature_dim": int(payload.get("feature_dim", getattr(_custom_landmark_model, "n_features_in_", 140))),
+                "class_normed_samples": payload.get("class_normed_samples", {}),
+                "nn_thresholds": payload.get("nn_thresholds", {}),
                 "metrics": payload.get("metrics", {}),
                 "confidence_threshold": float(
                     payload.get("confidence_threshold", CUSTOM_LANDMARK_CONFIDENCE_THRESHOLD)
@@ -445,13 +448,28 @@ def _extract_hf_sequence_feature(
     return combined, mean_emb
 
 
-def _extract_landmark_feature(frames: list[list[float]]) -> np.ndarray:
+def _extract_landmark_feature(frames: list[list[float]], feature_dim: int = 224) -> np.ndarray:
+    """
+    Extract deterministic landmark features for static & dynamic sequences:
+    - 224-d (default): [mean_vec(63), mid_delta(63), full_delta(63), path_motion(21), geom_mean(14)]
+      Captures round-trip trajectories (A->B->A) and per-joint motion energy.
+    - 140-d (legacy fallback): [mean_vec(63), full_delta(63), geom_mean(14)]
+    """
     from gesture_model import _featurize_63_to_77
     arr = np.asarray(frames, dtype=np.float32)  # (T, 63)
     mean_vec = arr.mean(axis=0)
-    delta_vec = arr[-1] - arr[0] if len(arr) >= 2 else np.zeros(63, dtype=np.float32)
+    full_delta = arr[-1] - arr[0] if len(arr) >= 2 else np.zeros(63, dtype=np.float32)
     geom_mean = _featurize_63_to_77(mean_vec)[0, 63:]  # 14 rotation/scale-invariant features
-    return np.concatenate([mean_vec, delta_vec, geom_mean], axis=0)  # (140,)
+    if feature_dim == 140:
+        return np.concatenate([mean_vec, full_delta, geom_mean], axis=0)
+    if len(arr) >= 2:
+        mid_delta = arr[len(arr) // 2] - arr[0]
+        diffs = np.diff(arr, axis=0).reshape(-1, 21, 3)
+        path_motion = np.linalg.norm(diffs, axis=2).mean(axis=0).astype(np.float32)
+    else:
+        mid_delta = np.zeros(63, dtype=np.float32)
+        path_motion = np.zeros(21, dtype=np.float32)
+    return np.concatenate([mean_vec, mid_delta, full_delta, path_motion, geom_mean], axis=0)  # (224,)
 
 
 def _stratified_split(records: list[dict], val_split: float, seed: int = 42) -> tuple[list[dict], list[dict]]:
@@ -795,11 +813,49 @@ def _train_landmark_model(val_split: float = 0.2) -> dict:
         "per_class": per_class_metrics,
     }
 
+    # Fit deployed model on all custom samples after held-out evaluation
+    full_X_list, full_y_list = [], []
+    class_normed_samples: dict[str, np.ndarray] = {}
+    nn_thresholds: dict[str, float] = {}
+    for lbl in classes:
+        cls_feats = []
+        for rec in samples_snapshot[lbl]:
+            fvec = _extract_landmark_feature(rec["frames"])
+            full_X_list.append(fvec)
+            full_y_list.append(lbl)
+            cls_feats.append(fvec)
+        mat = np.asarray(cls_feats, dtype=np.float32)
+        norms = np.linalg.norm(mat, axis=1, keepdims=True)
+        normed = (mat / np.maximum(norms, 1e-8)).astype(np.float32)
+        class_normed_samples[lbl] = normed
+        if len(normed) >= 2:
+            sim_mat = normed @ normed.T
+            np.fill_diagonal(sim_mat, -1.0)
+            min_nn = float(sim_mat.max(axis=1).min())
+        else:
+            min_nn = 0.50
+        nn_thresholds[lbl] = round(max(0.28, min_nn - 0.14), 4)
+
+    deployed_pipe = Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", ExtraTreesClassifier(
+            n_estimators=300,
+            min_samples_leaf=1,
+            class_weight="balanced",
+            n_jobs=-1,
+            random_state=42,
+        )),
+    ])
+    deployed_pipe.fit(np.asarray(full_X_list, dtype=np.float32), np.asarray(full_y_list))
+
     trained_at = _now_iso()
     payload = {
-        "model": pipeline,
+        "model": deployed_pipe,
         "classes": classes,
         "gesture_types": {c: gesture_types[c] for c in classes},
+        "feature_dim": 224,
+        "class_normed_samples": class_normed_samples,
+        "nn_thresholds": nn_thresholds,
         "metrics": metrics,
         "confidence_threshold": CUSTOM_LANDMARK_CONFIDENCE_THRESHOLD,
         "trained_at": trained_at,
@@ -811,10 +867,13 @@ def _train_landmark_model(val_split: float = 0.2) -> dict:
     tmp_path.replace(CUSTOM_LANDMARK_MODEL_FILE)
 
     with _lock:
-        _custom_landmark_model = pipeline
+        _custom_landmark_model = deployed_pipe
         _custom_landmark_meta = {
             "classes": classes,
             "gesture_types": payload["gesture_types"],
+            "feature_dim": 224,
+            "class_normed_samples": class_normed_samples,
+            "nn_thresholds": nn_thresholds,
             "metrics": metrics,
             "confidence_threshold": CUSTOM_LANDMARK_CONFIDENCE_THRESHOLD,
             "trained_at": trained_at,
@@ -907,6 +966,59 @@ def has_trained_hf_model() -> bool:
 
 def has_trained_landmark_model() -> bool:
     return _custom_landmark_model is not None
+
+
+def predict_hf_from_embedding(emb_512: torch.Tensor) -> dict:
+    """Predict a custom static HF gesture directly from a cached 512-d ResNet18 embedding (zero double forward pass)."""
+    with _lock:
+        head = _custom_hf_model
+        meta = dict(_custom_hf_meta)
+
+    if head is None:
+        raise RuntimeError("No custom Hugging Face gesture model trained yet.")
+
+    mean_emb = F.normalize(emb_512.detach().cpu().float(), p=2, dim=0)
+    feat = torch.cat([mean_emb, torch.zeros_like(mean_emb)], dim=0)
+    classes: list[str] = meta["classes"]
+    threshold: float = meta["confidence_threshold"]
+    centroids: dict = meta.get("centroids", {})
+    centroid_thresholds: dict = meta.get("centroid_thresholds", {})
+
+    with torch.no_grad():
+        logits = head(feat.unsqueeze(0))
+        probs = torch.softmax(logits, dim=1)[0]
+
+    k = min(3, len(classes))
+    top_vals, top_idxs = probs.topk(k)
+    top3 = [[classes[i.item()], round(v.item(), 4)] for v, i in zip(top_vals, top_idxs)]
+
+    best_idx = int(top_idxs[0].item())
+    best_label = classes[best_idx]
+    best_conf = round(float(top_vals[0].item()), 4)
+
+    centroid_sim = None
+    centroid_ok = True
+    if best_label in centroids:
+        c_vec = torch.tensor(centroids[best_label], dtype=torch.float32)
+        centroid_sim = round(float(torch.dot(mean_emb, c_vec).item()), 4)
+        min_sim = float(centroid_thresholds.get(best_label, 0.40))
+        centroid_ok = centroid_sim >= min_sim
+
+    conf_ok = best_conf >= threshold
+    is_unknown = not (conf_ok and centroid_ok)
+    predicted = None if is_unknown else best_label
+
+    return {
+        "label": predicted,
+        "best_match": best_label,
+        "confidence": best_conf,
+        "threshold": threshold,
+        "centroid_similarity": centroid_sim,
+        "is_unknown": is_unknown,
+        "gesture_type": meta.get("gesture_types", {}).get(best_label),
+        "top3": top3,
+        "source": "custom_hf",
+    }
 
 
 def predict_hf_from_pil_frames(pil_frames: list[Image.Image]) -> dict:
@@ -1067,7 +1179,8 @@ def predict_landmark_frames(frames: list[list[float]], mode: str = "integrated")
         lm_meta = dict(_custom_landmark_meta)
 
     if mode in ("integrated", "custom_only") and lm_model is not None:
-        feat = _extract_landmark_feature(clean_frames).reshape(1, -1)
+        expected_dim = int(lm_meta.get("feature_dim", 140))
+        feat = _extract_landmark_feature(clean_frames, feature_dim=expected_dim).reshape(1, -1)
         proba = lm_model.predict_proba(feat)[0]
         classes = [str(c) for c in lm_model.classes_]
         order = np.argsort(proba)[::-1]
@@ -1075,11 +1188,25 @@ def predict_landmark_frames(frames: list[list[float]], mode: str = "integrated")
         best_conf = round(float(proba[best_idx]), 4)
         thresh = float(lm_meta.get("confidence_threshold", CUSTOM_LANDMARK_CONFIDENCE_THRESHOLD))
         best_match = classes[best_idx]
-        predicted = best_match if best_conf >= thresh else None
+
+        # OOD nearest-neighbor check in feature space when available
+        ood_ok = True
+        nn_sim = None
+        cls_normed = lm_meta.get("class_normed_samples", {})
+        if best_match in cls_normed and len(cls_normed[best_match]) > 0:
+            f_norm = float(np.linalg.norm(feat[0]))
+            if f_norm > 1e-8:
+                f_unit = (feat[0] / f_norm).astype(np.float32)
+                nn_sim = round(float((cls_normed[best_match] @ f_unit).max()), 4)
+                min_nn = float(lm_meta.get("nn_thresholds", {}).get(best_match, 0.30))
+                ood_ok = nn_sim >= min_nn
+
+        predicted = best_match if (best_conf >= thresh and ood_ok) else None
         custom_res = {
             "label": predicted,
             "best_match": best_match,
             "confidence": best_conf,
+            "nn_similarity": nn_sim,
             "threshold": thresh,
             "is_unknown": predicted is None,
             "gesture_type": lm_meta.get("gesture_types", {}).get(best_match),

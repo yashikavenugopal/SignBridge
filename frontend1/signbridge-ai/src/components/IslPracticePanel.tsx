@@ -11,6 +11,7 @@ import {
 import { API_BASE_URL } from '../config';
 import { useGestureEngine } from '../hooks/useGestureEngine';
 import { SignPosePlayer, SignSequenceUnit, flattenSequenceToSteps } from './SignPosePlayer';
+import { attachCameraStream, drawHandSkeleton } from '../utils/handCanvas';
 
 interface CurriculumSign {
   label: string;
@@ -76,24 +77,30 @@ export const IslPracticePanel: React.FC = () => {
   const [evaluating, setEvaluating] = useState(false);
   const [evalResult, setEvalResult] = useState<any>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { isReady, lastLandmarks, getCurrentVector } = useGestureEngine(videoRef);
+  const { isReady, mediaPipeError, backendError, lastLandmarks, getCurrentVector } = useGestureEngine(videoRef);
 
   const loadCurriculumAndProgress = () => {
+    setLoadError(null);
     fetch(`${API_BASE_URL}/isl-trainer/curriculum`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((data) => {
         if (Array.isArray(data.categories)) {
           setCategories(data.categories);
         }
       })
-      .catch(() => {});
+      .catch(() => setLoadError('Could not load ISL practice curriculum from backend.'));
 
     fetch(`${API_BASE_URL}/isl-trainer/progress`)
-      .then((r) => r.json())
-      .then(setProgress)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data) setProgress(data); })
       .catch(() => {});
   };
 
@@ -101,43 +108,16 @@ export const IslPracticePanel: React.FC = () => {
     loadCurriculumAndProgress();
   }, []);
 
-  // Webcam stream for practice
+  // Webcam stream for practice with cancellation guard
   useEffect(() => {
-    let stream: MediaStream | null = null;
-    navigator.mediaDevices
-      ?.getUserMedia({ video: { facingMode: 'user' }, audio: false })
-      .then((s) => {
-        stream = s;
-        if (videoRef.current) videoRef.current.srcObject = s;
-      })
-      .catch(() => {});
-    return () => {
-      stream?.getTracks().forEach((t) => t.stop());
-    };
+    return attachCameraStream(videoRef, true, setCameraError);
   }, []);
 
-  // Landmark skeleton overlay
+  // Landmark skeleton overlay (matched 1:1 with mirrored video)
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!lastLandmarks?.length) return;
-    ctx.strokeStyle = '#D4A373';
-    ctx.lineWidth = 2.5;
-    CONNECTIONS.forEach(([i, j]) => {
-      const a = lastLandmarks[i], b = lastLandmarks[j];
-      ctx.beginPath();
-      ctx.moveTo((1 - a.x) * canvas.width, a.y * canvas.height);
-      ctx.lineTo((1 - b.x) * canvas.width, b.y * canvas.height);
-      ctx.stroke();
-    });
-    lastLandmarks.forEach((p) => {
-      ctx.fillStyle = '#BC6C4C';
-      ctx.beginPath();
-      ctx.arc((1 - p.x) * canvas.width, p.y * canvas.height, 4, 0, 2 * Math.PI);
-      ctx.fill();
+    drawHandSkeleton(canvasRef.current, lastLandmarks, {
+      lineColor: '#D4A373',
+      jointColor: '#BC6C4C',
     });
   }, [lastLandmarks]);
 
@@ -367,8 +347,14 @@ export const IslPracticePanel: React.FC = () => {
                 ref={canvasRef}
                 width={1280}
                 height={720}
-                className="absolute inset-0 w-full h-full pointer-events-none"
+                className="absolute inset-0 w-full h-full pointer-events-none transform -scale-x-100"
               />
+
+              {(cameraError || mediaPipeError || backendError || loadError) && (
+                <div role="alert" className="absolute top-14 inset-x-4 p-3 rounded-xl bg-[#9E2A22]/90 text-[#FAF3E8] text-xs font-medium">
+                  {cameraError || mediaPipeError || backendError || loadError}
+                </div>
+              )}
 
               <div className="absolute top-4 left-4 atelier-glass px-3.5 py-1.5 rounded-full flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full ${isReady && lastLandmarks ? 'bg-[#344E41] animate-pulse' : 'bg-[#7C6255]/45'}`} />

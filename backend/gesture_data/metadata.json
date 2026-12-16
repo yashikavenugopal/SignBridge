@@ -1,0 +1,401 @@
+{
+  "version_tag": "v2",
+  "classes": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "EAT",
+    "F",
+    "G",
+    "H",
+    "HELLO",
+    "HELP",
+    "I",
+    "IS",
+    "J",
+    "K",
+    "L",
+    "M",
+    "MY",
+    "N",
+    "NAME",
+    "NO",
+    "O",
+    "P",
+    "PLEASE",
+    "Q",
+    "R",
+    "S",
+    "SORRY",
+    "T",
+    "THANK YOU",
+    "U",
+    "V",
+    "W",
+    "WATER",
+    "X",
+    "Y",
+    "YES",
+    "Z"
+  ],
+  "class_to_id": {
+    "A": 0,
+    "B": 1,
+    "C": 2,
+    "D": 3,
+    "E": 4,
+    "EAT": 5,
+    "F": 6,
+    "G": 7,
+    "H": 8,
+    "HELLO": 9,
+    "HELP": 10,
+    "I": 11,
+    "IS": 12,
+    "J": 13,
+    "K": 14,
+    "L": 15,
+    "M": 16,
+    "MY": 17,
+    "N": 18,
+    "NAME": 19,
+    "NO": 20,
+    "O": 21,
+    "P": 22,
+    "PLEASE": 23,
+    "Q": 24,
+    "R": 25,
+    "S": 26,
+    "SORRY": 27,
+    "T": 28,
+    "THANK YOU": 29,
+    "U": 30,
+    "V": 31,
+    "W": 32,
+    "WATER": 33,
+    "X": 34,
+    "Y": 35,
+    "YES": 36,
+    "Z": 37
+  },
+  "feature_dim": 77,
+  "raw_vector_dim": 63,
+  "metrics": {
+    "total_samples": 1122,
+    "train_split_samples": 897,
+    "val_split_samples": 225,
+    "heldout_val_accuracy": 0.9956,
+    "full_train_accuracy": 1.0,
+    "per_class": {
+      "A": {
+        "class_id": 0,
+        "total_samples": 32,
+        "val_samples": 7,
+        "val_correct": 7,
+        "val_accuracy": 1.0
+      },
+      "B": {
+        "class_id": 1,
+        "total_samples": 31,
+        "val_samples": 6,
+        "val_correct": 5,
+        "val_accuracy": 0.8333
+      },
+      "C": {
+        "class_id": 2,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "D": {
+        "class_id": 3,
+        "total_samples": 27,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "E": {
+        "class_id": 4,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "EAT": {
+        "class_id": 5,
+        "total_samples": 53,
+        "val_samples": 11,
+        "val_correct": 11,
+        "val_accuracy": 1.0
+      },
+      "F": {
+        "class_id": 6,
+        "total_samples": 28,
+        "val_samples": 6,
+        "val_correct": 6,
+        "val_accuracy": 1.0
+      },
+      "G": {
+        "class_id": 7,
+        "total_samples": 27,
+        "val_samples": 6,
+        "val_correct": 6,
+        "val_accuracy": 1.0
+      },
+      "H": {
+        "class_id": 8,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "HELLO": {
+        "class_id": 9,
+        "total_samples": 35,
+        "val_samples": 7,
+        "val_correct": 7,
+        "val_accuracy": 1.0
+      },
+      "HELP": {
+        "class_id": 10,
+        "total_samples": 49,
+        "val_samples": 10,
+        "val_correct": 10,
+        "val_accuracy": 1.0
+      },
+      "I": {
+        "class_id": 11,
+        "total_samples": 27,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "IS": {
+        "class_id": 12,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "J": {
+        "class_id": 13,
+        "total_samples": 34,
+        "val_samples": 7,
+        "val_correct": 7,
+        "val_accuracy": 1.0
+      },
+      "K": {
+        "class_id": 14,
+        "total_samples": 25,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "L": {
+        "class_id": 15,
+        "total_samples": 29,
+        "val_samples": 6,
+        "val_correct": 6,
+        "val_accuracy": 1.0
+      },
+      "M": {
+        "class_id": 16,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "MY": {
+        "class_id": 17,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "N": {
+        "class_id": 18,
+        "total_samples": 33,
+        "val_samples": 7,
+        "val_correct": 7,
+        "val_accuracy": 1.0
+      },
+      "NAME": {
+        "class_id": 19,
+        "total_samples": 39,
+        "val_samples": 8,
+        "val_correct": 8,
+        "val_accuracy": 1.0
+      },
+      "NO": {
+        "class_id": 20,
+        "total_samples": 25,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "O": {
+        "class_id": 21,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "P": {
+        "class_id": 22,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "PLEASE": {
+        "class_id": 23,
+        "total_samples": 25,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "Q": {
+        "class_id": 24,
+        "total_samples": 27,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "R": {
+        "class_id": 25,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "S": {
+        "class_id": 26,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "SORRY": {
+        "class_id": 27,
+        "total_samples": 43,
+        "val_samples": 9,
+        "val_correct": 9,
+        "val_accuracy": 1.0
+      },
+      "T": {
+        "class_id": 28,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "THANK YOU": {
+        "class_id": 29,
+        "total_samples": 27,
+        "val_samples": 6,
+        "val_correct": 6,
+        "val_accuracy": 1.0
+      },
+      "U": {
+        "class_id": 30,
+        "total_samples": 25,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "V": {
+        "class_id": 31,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "W": {
+        "class_id": 32,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "WATER": {
+        "class_id": 33,
+        "total_samples": 28,
+        "val_samples": 6,
+        "val_correct": 6,
+        "val_accuracy": 1.0
+      },
+      "X": {
+        "class_id": 34,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "Y": {
+        "class_id": 35,
+        "total_samples": 37,
+        "val_samples": 8,
+        "val_correct": 8,
+        "val_accuracy": 1.0
+      },
+      "YES": {
+        "class_id": 36,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      },
+      "Z": {
+        "class_id": 37,
+        "total_samples": 26,
+        "val_samples": 5,
+        "val_correct": 5,
+        "val_accuracy": 1.0
+      }
+    }
+  },
+  "centroid_thresholds": {
+    "A": 0.846,
+    "B": 0.7635,
+    "C": 0.8481,
+    "D": 0.8478,
+    "E": 0.8494,
+    "EAT": 0.6766,
+    "F": 0.6654,
+    "G": 0.833,
+    "H": 0.8425,
+    "HELLO": 0.25,
+    "HELP": 0.4337,
+    "I": 0.8497,
+    "IS": 0.759,
+    "J": 0.8126,
+    "K": 0.8494,
+    "L": 0.7835,
+    "M": 0.8497,
+    "MY": 0.8481,
+    "N": 0.7747,
+    "NAME": 0.8292,
+    "NO": 0.8398,
+    "O": 0.8482,
+    "P": 0.8494,
+    "PLEASE": 0.8303,
+    "Q": 0.25,
+    "R": 0.8496,
+    "S": 0.8498,
+    "SORRY": 0.3976,
+    "T": 0.8449,
+    "THANK YOU": 0.8493,
+    "U": 0.8487,
+    "V": 0.8494,
+    "W": 0.8495,
+    "WATER": 0.8479,
+    "X": 0.8491,
+    "Y": 0.8284,
+    "YES": 0.4632,
+    "Z": 0.8439
+  },
+  "trained_at": "2026-12-16T12:07:05.063720+00:00"
+}

@@ -12,17 +12,20 @@ Val accuracy: 99.7% on 26 ASL letter classes
 import io
 import base64
 import logging
+import threading
 
 import torch
 import torch.nn as nn
 from torchvision import models, transforms
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from flask import Blueprint, request, jsonify
 from huggingface_hub import hf_hub_download
 from typing import Optional
+from request_utils import extract_single_image_bytes
 logger = logging.getLogger(__name__)
 
 fingerspell_bp = Blueprint("fingerspell", __name__)
+_model_lock = threading.Lock()
 
 # ── Labels: A-Z in training order ────────────────────────────────────────────
 LABELS = [chr(65 + i) for i in range(26)]  # ["A", "B", ..., "Z"]
@@ -64,18 +67,21 @@ def _load_model() -> SignLanguageModel:
     if _model is not None:
         return _model
 
-    logger.info("Downloading / loading fingerspell model from Hugging Face cache...")
-    model_path = hf_hub_download(
-        repo_id="huzaifanasirrr/realtime-sign-language-translator",
-        filename="best_model.pth",
-    )
-    checkpoint = torch.load(model_path, map_location=_device, weights_only=False)
-    m = SignLanguageModel(num_classes=26)
-    m.load_state_dict(checkpoint["model_state_dict"])
-    m.to(_device)
-    m.eval()
-    _model = m
-    logger.info(f"Fingerspell model ready on {_device} (val_acc={checkpoint.get('val_acc', '?'):.2f}%)")
+    with _model_lock:
+        if _model is not None:
+            return _model
+        logger.info("Downloading / loading fingerspell model from Hugging Face cache...")
+        model_path = hf_hub_download(
+            repo_id="huzaifanasirrr/realtime-sign-language-translator",
+            filename="best_model.pth",
+        )
+        checkpoint = torch.load(model_path, map_location=_device, weights_only=False)
+        m = SignLanguageModel(num_classes=26)
+        m.load_state_dict(checkpoint["model_state_dict"])
+        m.to(_device)
+        m.eval()
+        _model = m
+        logger.info(f"Fingerspell model ready on {_device} (val_acc={checkpoint.get('val_acc', '?'):.2f}%)")
     return _model
 
 
@@ -121,28 +127,55 @@ def extract_embedding_from_pil(img: Image.Image) -> torch.Tensor:
     return emb.detach().cpu()
 
 
-def _predict(image_bytes: bytes) -> dict:
+def extract_logits_and_embedding_from_pil(img: Image.Image) -> tuple[torch.Tensor, torch.Tensor]:
+    """
+    Single ResNet18 backbone pass returning BOTH (26-class logits, 512-d visual embedding).
+    Avoids running ResNet18 twice when custom HF classification is also enabled.
+    """
     model = _load_model()
-    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-    tensor = _transform(img).unsqueeze(0).to(_device)
+    rgb_img = img.convert("RGB")
+    tensor = _transform(rgb_img).unsqueeze(0).to(_device)
 
     with torch.no_grad():
-        output = model(tensor)
-        probs  = torch.softmax(output, dim=1)[0]
+        resnet = model.model
+        x = resnet.conv1(tensor)
+        x = resnet.bn1(x)
+        x = resnet.relu(x)
+        x = resnet.maxpool(x)
+        x = resnet.layer1(x)
+        x = resnet.layer2(x)
+        x = resnet.layer3(x)
+        x = resnet.layer4(x)
+        x = resnet.avgpool(x)
+        emb = torch.flatten(x, 1)
+        logits = resnet.fc(emb)[0]
+
+    return logits.detach().cpu(), emb[0].detach().cpu()
+
+
+def _predict_with_embedding(image_bytes: bytes) -> tuple[dict, torch.Tensor]:
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    logits, emb = extract_logits_and_embedding_from_pil(img)
+    probs = torch.softmax(logits, dim=0)
 
     top3_vals, top3_idxs = probs.topk(3)
     top3 = [[LABELS[i.item()], round(v.item(), 4)] for v, i in zip(top3_vals, top3_idxs)]
 
-    best_idx    = top3_idxs[0].item()
-    best_conf   = round(top3_vals[0].item(), 4)
+    best_idx = top3_idxs[0].item()
+    best_conf = round(top3_vals[0].item(), 4)
     best_letter = LABELS[best_idx] if best_conf >= CONFIDENCE_THRESHOLD else None
 
     return {
-        "letter":     best_letter,
+        "letter": best_letter,
         "confidence": best_conf,
-        "threshold":  CONFIDENCE_THRESHOLD,
-        "top3":       top3,
-    }
+        "threshold": CONFIDENCE_THRESHOLD,
+        "top3": top3,
+    }, emb
+
+
+def _predict(image_bytes: bytes) -> dict:
+    res, _ = _predict_with_embedding(image_bytes)
+    return res
 
 
 # ── Flask endpoint ────────────────────────────────────────────────────────────
@@ -157,42 +190,24 @@ def fingerspell():
     if request.method == "OPTIONS":
         return jsonify({}), 200
 
-    image_bytes: bytes | None = None
-
-    # Multipart upload
-    for field in ("image", "file"):
-        if field in request.files:
-            image_bytes = request.files[field].read()
-            break
-
-    # JSON base64 fallback
-    if image_bytes is None:
-        data = request.get_json(silent=True) or {}
-        img_str = data.get("image") or data.get("imageData")
-        if img_str:
-            if "," in img_str:
-                img_str = img_str.split(",", 1)[1]
-            img_str = img_str.strip()
-            missing = len(img_str) % 4
-            if missing:
-                img_str += "=" * (4 - missing)
-            try:
-                image_bytes = base64.b64decode(img_str)
-            except Exception as e:
-                return jsonify({"error": f"Invalid base64: {e}"}), 400
-
+    image_bytes, err_msg, status_code = extract_single_image_bytes(request)
+    if err_msg:
+        return jsonify({"error": err_msg}), status_code
     if not image_bytes:
         return jsonify({"error": "No image provided. Send multipart 'image' field or JSON 'image' base64."}), 400
 
     try:
-        result = _predict(image_bytes)
-        # Non-breaking integration: attach custom gesture prediction if a custom HF model is trained
-        try:
-            import custom_gesture_model as cgm
-            if cgm.has_trained_hf_model():
-                result["custom_gesture"] = cgm.predict_hf_from_bytes(image_bytes)
-        except Exception as custom_err:
-            logger.debug(f"Custom gesture check skipped: {custom_err}")
+        import custom_gesture_model as cgm
+        if cgm.has_trained_hf_model():
+            result, emb_512 = _predict_with_embedding(image_bytes)
+            try:
+                result["custom_gesture"] = cgm.predict_hf_from_embedding(emb_512)
+            except Exception as custom_err:
+                logger.warning(f"Custom gesture check skipped: {custom_err}")
+        else:
+            result = _predict(image_bytes)
+    except (ValueError, UnidentifiedImageError, OSError) as e:
+        return jsonify({"error": f"Invalid image input: {str(e)}"}), 400
     except Exception as e:
         logger.error(f"Fingerspell prediction failed: {e}")
         return jsonify({"error": f"Prediction failed: {str(e)}"}), 500

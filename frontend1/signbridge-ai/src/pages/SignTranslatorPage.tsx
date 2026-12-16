@@ -17,21 +17,23 @@ import {
 } from 'lucide-react';
 import { useGestureEngine } from '../hooks/useGestureEngine';
 import { API_BASE_URL } from '../config';
-import { speak } from '../utils/tts';
+import { speak, cancelSpeech } from '../utils/tts';
 import { SpeechToSignPanel } from '../components/SpeechToSignPanel';
+import { useDialect } from '../context/DialectContext';
+import { loadSettings } from '../utils/settings';
+import { attachCameraStream, cropHandToBlob, drawHandSkeleton } from '../utils/handCanvas';
 
-const CONNECTIONS: [number, number][] = [
-  [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
-  [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16],
-  [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
-];
-
-const PRESET_WORDS = ['HELLO', 'THANK YOU', 'YES', 'NO', 'PLEASE', 'WATER', 'EAT', 'HELP'];
+const PRESET_WORDS = ['HELLO', 'THANK YOU', 'YES', 'NO', 'PLEASE', 'EAT', 'HELP', 'MY', 'NAME', 'SORRY', 'WATER', 'IS'];
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const SAVED_PHRASES_KEY = 'signbridge_saved_phrases_v1';
 
 export const SignTranslatorPage: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cropCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isHfInFlightRef = useRef<boolean>(false);
+
+  const { voiceLang } = useDialect();
 
   // Top-level mode separation: 'words' vs 'letters' vs 'speech-to-sign'
   const [translatorMode, setTranslatorMode] = useState<'words' | 'letters' | 'speech-to-sign'>('words');
@@ -40,10 +42,19 @@ export const SignTranslatorPage: React.FC = () => {
   const [letterEngine, setLetterEngine] = useState<'hf' | 'custom'>('hf');
 
   const [isCameraActive, setIsCameraActive] = useState(true);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [voiceEnabled, setVoiceEnabled] = useState(() => loadSettings().autoSpeak);
   const [transcript, setTranscript] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [savedBookmark, setSavedBookmark] = useState(false);
+  const [savedPhrases, setSavedPhrases] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_PHRASES_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const [modelStatus, setModelStatus] = useState<any>(null);
   const [hfStatus, setHfStatus] = useState<any>(null);
   const [buildingSentence, setBuildingSentence] = useState(false);
@@ -52,7 +63,6 @@ export const SignTranslatorPage: React.FC = () => {
   // HuggingFace prediction state
   const [hfPrediction, setHfPrediction] = useState<{ letter: string | null; confidence: number; top3?: any[]; custom_gesture?: { label: string | null; confidence: number; is_unknown?: boolean } } | null>(null);
   const [hfSeq, setHfSeq] = useState(0);
-  const [isHfPredicting, setIsHfPredicting] = useState(false);
 
   // Auto-append stability buffers & cooldowns
   const wordStableRef = useRef<{ label: string | null; count: number }>({ label: null, count: 0 });
@@ -63,8 +73,18 @@ export const SignTranslatorPage: React.FC = () => {
   const [showCorrectionBox, setShowCorrectionBox] = useState(false);
   const [correctionLabel, setCorrectionLabel] = useState('HELLO');
   const [correctionNotice, setCorrectionNotice] = useState<string | null>(null);
+  const [isSubmittingCorrection, setIsSubmittingCorrection] = useState(false);
 
-  const { isReady, currentGesture, lastLandmarks, classificationSeq, getCurrentVector } = useGestureEngine(videoRef);
+  const {
+    isReady,
+    mediaPipeError,
+    backendError,
+    currentGesture,
+    lastLandmarks,
+    landmarksRef,
+    classificationSeq,
+    getCurrentVector,
+  } = useGestureEngine(videoRef);
 
   const submitPredictionFeedback = async (isCorrect: boolean, overrideLabel?: string) => {
     const vec = getCurrentVector();
@@ -91,6 +111,7 @@ export const SignTranslatorPage: React.FC = () => {
       return;
     }
 
+    setIsSubmittingCorrection(true);
     try {
       const res = await fetch(`${API_BASE_URL}/corrections/submit`, {
         method: 'POST',
@@ -117,56 +138,41 @@ export const SignTranslatorPage: React.FC = () => {
       }
     } catch {
       setCorrectionNotice('Failed to reach correction server.');
+    } finally {
+      setIsSubmittingCorrection(false);
     }
     setTimeout(() => setCorrectionNotice(null), 3500);
   };
 
-  // Camera stream management (pauses camera cleanly when in speech-to-sign mode)
+  // Camera stream management with unmount cancellation guard
   useEffect(() => {
-    let stream: MediaStream | null = null;
-    if (isCameraActive && translatorMode !== 'speech-to-sign') {
-      navigator.mediaDevices?.getUserMedia({ video: { width: 1280, height: 720 } })
-        .then((s) => { stream = s; if (videoRef.current) videoRef.current.srcObject = s; })
-        .catch(console.error);
-    } else {
-      const v = videoRef.current;
-      if (v?.srcObject) { (v.srcObject as MediaStream).getTracks().forEach(t => t.stop()); v.srcObject = null; }
-    }
-    return () => { stream?.getTracks().forEach(t => t.stop()); };
+    return attachCameraStream(
+      videoRef,
+      isCameraActive && translatorMode !== 'speech-to-sign',
+      setCameraError
+    );
   }, [isCameraActive, translatorMode]);
 
-  // Draw MediaPipe landmark skeleton
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d')!;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!lastLandmarks?.length) return;
-    ctx.strokeStyle = translatorMode === 'words' ? '#D4A373' : '#BC6C4C';
-    ctx.lineWidth = 2.5;
-    CONNECTIONS.forEach(([i, j]) => {
-      const a = lastLandmarks[i], b = lastLandmarks[j];
-      ctx.beginPath();
-      ctx.moveTo((1 - a.x) * canvas.width, a.y * canvas.height);
-      ctx.lineTo((1 - b.x) * canvas.width, b.y * canvas.height);
-      ctx.stroke();
-    });
-    lastLandmarks.forEach((p) => {
-      ctx.fillStyle = translatorMode === 'words' ? '#BC6C4C' : '#FAF3E8';
-      ctx.beginPath();
-      ctx.arc((1 - p.x) * canvas.width, p.y * canvas.height, 4, 0, 2 * Math.PI);
-      ctx.fill();
+    return () => cancelSpeech();
+  }, []);
+
+  // Draw MediaPipe landmark skeleton (matched 1:1 to video via CSS transform -scale-x-100 on canvas)
+  useEffect(() => {
+    drawHandSkeleton(canvasRef.current, lastLandmarks, {
+      lineColor: translatorMode === 'words' ? '#D4A373' : '#BC6C4C',
+      jointColor: translatorMode === 'words' ? '#BC6C4C' : '#FAF3E8',
     });
   }, [lastLandmarks, translatorMode]);
 
   // Poll backend status
   useEffect(() => {
     const fetch_ = () => {
-      fetch(`${API_BASE_URL}/gesture-status`).then(r => r.json()).then(setModelStatus).catch(() => { });
-      fetch(`${API_BASE_URL}/fingerspell/status`).then(r => r.json()).then(setHfStatus).catch(() => { });
+      fetch(`${API_BASE_URL}/gesture-status`).then(r => r.json()).then(setModelStatus).catch(() => {});
+      fetch(`${API_BASE_URL}/fingerspell/status`).then(r => r.json()).then(setHfStatus).catch(() => {});
     };
     fetch_();
-    const id = setInterval(fetch_, 4000);
+    const id = setInterval(fetch_, 6000);
     return () => clearInterval(id);
   }, []);
 
@@ -179,42 +185,26 @@ export const SignTranslatorPage: React.FC = () => {
     }
   }, [lastLandmarks]);
 
-  // Poll HuggingFace model ONLY when hand is in frame
+  // Poll HuggingFace ResNet18 model cleanly using binary JPEG Blob & video-frame deduplication
   useEffect(() => {
-    if (translatorMode !== 'letters' || letterEngine !== 'hf' || !isCameraActive || !lastLandmarks?.length) return;
+    if (translatorMode !== 'letters' || letterEngine !== 'hf' || !isCameraActive) return;
 
+    let lastVideoTime = -1;
     const interval = setInterval(async () => {
+      if (isHfInFlightRef.current) return;
       const video = videoRef.current;
-      if (!video || video.readyState < 2 || isHfPredicting) return;
+      if (!video || video.currentTime === lastVideoTime) return;
+      const blob = await cropHandToBlob(video, landmarksRef.current, cropCanvasRef, 224, 0.86);
+      if (!blob) return;
 
-      const cropCanvas = document.createElement('canvas');
-      cropCanvas.width = 224; cropCanvas.height = 224;
-      const ctx = cropCanvas.getContext('2d');
-      if (!ctx) return;
-
-      let minX = 1, minY = 1, maxX = 0, maxY = 0;
-      lastLandmarks.forEach(p => {
-        if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
-        if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
-      });
-      const margin = 0.22;
-      minX = Math.max(0, minX - margin); minY = Math.max(0, minY - margin);
-      maxX = Math.min(1, maxX + margin); maxY = Math.min(1, maxY + margin);
-      // Raw video element is unflipped; CSS -scale-x-100 only affects visual display
-      const srcX = minX * video.videoWidth;
-      const srcY = minY * video.videoHeight;
-      const srcW = (maxX - minX) * video.videoWidth;
-      const srcH = (maxY - minY) * video.videoHeight;
-
-      ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, 224, 224);
-      const base64 = cropCanvas.toDataURL('image/jpeg', 0.90);
-
-      setIsHfPredicting(true);
+      lastVideoTime = video.currentTime;
+      isHfInFlightRef.current = true;
       try {
+        const formData = new FormData();
+        formData.append('image', blob, 'hand.jpg');
         const res = await fetch(`${API_BASE_URL}/fingerspell`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: base64 }),
+          body: formData,
         });
         const data = await res.json();
         if (res.ok && data) {
@@ -224,12 +214,12 @@ export const SignTranslatorPage: React.FC = () => {
       } catch {
         setHfPrediction(null);
       } finally {
-        setIsHfPredicting(false);
+        isHfInFlightRef.current = false;
       }
-    }, 400);
+    }, 450);
 
     return () => clearInterval(interval);
-  }, [translatorMode, letterEngine, isCameraActive, lastLandmarks, isHfPredicting]);
+  }, [translatorMode, letterEngine, isCameraActive, landmarksRef]);
 
   // Strict Anti-Hallucination Auto-append (triggers ONLY on new classification responses)
   useEffect(() => {
@@ -298,13 +288,13 @@ export const SignTranslatorPage: React.FC = () => {
       cooldownRef.current = true;
       setTimeout(() => { cooldownRef.current = false; }, 1500);
       setTranscript(prev => [...prev, autoLabel!]);
-      if (voiceEnabled) speak(autoLabel!);
+      if (voiceEnabled) speak(autoLabel!, { lang: voiceLang });
     }
-  }, [translatorMode, letterEngine, classificationSeq, hfSeq, voiceEnabled]);
+  }, [translatorMode, letterEngine, classificationSeq, hfSeq, voiceEnabled, voiceLang]);
 
   const appendManual = (token: string) => {
     setTranscript(prev => [...prev, token]);
-    if (voiceEnabled) speak(token);
+    if (voiceEnabled) speak(token, { lang: voiceLang });
   };
 
   const buildSentence = async () => {
@@ -319,11 +309,11 @@ export const SignTranslatorPage: React.FC = () => {
       const data = await res.json();
       const text = data.sentence || transcript.join(' ') + '.';
       setFullSentence(text);
-      if (voiceEnabled) speak(text);
+      if (voiceEnabled) speak(text, { lang: voiceLang });
     } catch {
       const fallback = transcript.join(' ') + '.';
       setFullSentence(fallback);
-      if (voiceEnabled) speak(fallback);
+      if (voiceEnabled) speak(fallback, { lang: voiceLang });
     } finally {
       setBuildingSentence(false);
     }
@@ -335,8 +325,11 @@ export const SignTranslatorPage: React.FC = () => {
     if (!modelTrained) return 'Train word model in Sign Trainer first →';
     if (!lastLandmarks || lastLandmarks.length === 0) return 'Place hand in frame...';
     const conf = currentGesture?.confidence || 0;
-    if (conf >= 0.45 && currentGesture?.best_match && currentGesture.best_match.length > 1) {
-      return `"${currentGesture.best_match}" (${Math.round(conf * 100)}%)`;
+    if (currentGesture?.label && currentGesture.label.length > 1 && !currentGesture.is_unknown) {
+      return `"${currentGesture.label}" (${Math.round(conf * 100)}%)`;
+    }
+    if (currentGesture?.is_unknown) {
+      return 'Unknown / Unrecognized Gesture';
     }
     return 'Analyzing hand gesture...';
   };
@@ -354,24 +347,47 @@ export const SignTranslatorPage: React.FC = () => {
       }
     } else {
       const conf = currentGesture?.confidence || 0;
-      if (conf >= 0.45 && currentGesture?.best_match && currentGesture.best_match.length === 1) {
-        return `"${currentGesture.best_match}" (${Math.round(conf * 100)}%)`;
+      if (currentGesture?.label && currentGesture.label.length === 1 && !currentGesture.is_unknown) {
+        return `"${currentGesture.label}" (${Math.round(conf * 100)}%)`;
+      }
+      if (currentGesture?.is_unknown) {
+        return 'Unknown Letter Shape';
       }
     }
     return 'Analyzing ASL letter shape...';
   };
+
+  const activeError = cameraError || mediaPipeError || backendError;
 
   return (
     <AppLayout
       title="Live Sign Language Translator"
       description="Dual-mode recognition for multi-word signs and ASL A–Z fingerspelling with Gemini sentence synthesis."
     >
+      {activeError && (
+        <div role="alert" className="mb-4 p-4 rounded-2xl bg-[#B83B33]/10 border border-[#B83B33]/30 text-[#9E2A22] text-xs font-medium flex items-center gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{activeError}</span>
+        </div>
+      )}
+
       {/* Editorial Mode & Control Console */}
       <div className="atelier-panel p-4 rounded-2xl mb-6 flex flex-wrap items-center justify-between gap-4">
         <div
           role="tablist"
           aria-label="Translation Mode"
-          className="flex items-center gap-1.5 bg-[#EADBC8]/75 p-1.5 rounded-full border border-[#573D32]/12"
+          onKeyDown={(e) => {
+            const modes: ('words' | 'letters' | 'speech-to-sign')[] = ['words', 'letters', 'speech-to-sign'];
+            const idx = modes.indexOf(translatorMode);
+            if (e.key === 'ArrowRight') {
+              setTranslatorMode(modes[(idx + 1) % modes.length]);
+              setFullSentence('');
+            } else if (e.key === 'ArrowLeft') {
+              setTranslatorMode(modes[(idx - 1 + modes.length) % modes.length]);
+              setFullSentence('');
+            }
+          }}
+          className="flex flex-wrap items-center gap-1.5 bg-[#EADBC8]/75 p-1.5 rounded-2xl sm:rounded-full border border-[#573D32]/12"
         >
           <button
             role="tab"
@@ -487,7 +503,7 @@ export const SignTranslatorPage: React.FC = () => {
                   ref={canvasRef}
                   width={1280}
                   height={720}
-                  className="absolute inset-0 w-full h-full pointer-events-none"
+                  className="absolute inset-0 w-full h-full pointer-events-none transform -scale-x-100"
                 />
               </>
             ) : (
@@ -515,7 +531,7 @@ export const SignTranslatorPage: React.FC = () => {
 
             {/* Engine Sub-Selector in Single Letters Mode */}
             {translatorMode === 'letters' && (
-              <div className="absolute top-4 right-4 atelier-glass p-1 rounded-full flex items-center gap-1">
+              <div className="absolute top-14 sm:top-4 left-4 sm:left-auto sm:right-4 atelier-glass p-1 rounded-full flex items-center gap-1">
                 <button
                   onClick={() => setLetterEngine('hf')}
                   className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-wider transition-all cursor-pointer ${
@@ -554,14 +570,15 @@ export const SignTranslatorPage: React.FC = () => {
                       {getActiveWordDisplay()}
                     </h3>
                   </div>
-                  {currentGesture?.best_match &&
-                    currentGesture.best_match.length > 1 &&
-                    (currentGesture.confidence || 0) >= 0.45 && (
+                  {currentGesture?.label &&
+                    currentGesture.label.length > 1 &&
+                    !currentGesture.is_unknown && (
                       <button
-                        onClick={() => appendManual(currentGesture.best_match!)}
+                        type="button"
+                        onClick={() => appendManual(currentGesture.label!)}
                         className="px-4 py-2 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] font-medium text-xs cursor-pointer transition-colors"
                       >
-                        Add “{currentGesture.best_match}”
+                        Add “{currentGesture.label}”
                       </button>
                     )}
                 </>
@@ -582,22 +599,23 @@ export const SignTranslatorPage: React.FC = () => {
                     ((hfPrediction?.custom_gesture && !hfPrediction.custom_gesture.is_unknown && hfPrediction.custom_gesture.label) ||
                      (hfPrediction?.letter && (hfPrediction.confidence || 0) >= 0.45))) ||
                     (letterEngine === 'custom' &&
-                      currentGesture?.best_match &&
-                      currentGesture.best_match.length === 1 &&
-                      (currentGesture.confidence || 0) >= 0.45)) && (
+                      currentGesture?.label &&
+                      currentGesture.label.length === 1 &&
+                      !currentGesture.is_unknown)) && (
                     <button
+                      type="button"
                       onClick={() =>
                         appendManual(
                           letterEngine === 'hf'
                             ? ((hfPrediction?.custom_gesture && !hfPrediction.custom_gesture.is_unknown && hfPrediction.custom_gesture.label) || hfPrediction!.letter!)
-                            : currentGesture!.best_match!
+                            : currentGesture!.label!
                         )
                       }
                       className="px-4 py-2 rounded-full bg-[#BC6C4C] hover:bg-[#A65A3C] text-[#FAF3E8] font-medium text-xs cursor-pointer transition-colors"
                     >
                       Add “{letterEngine === 'hf'
                         ? ((hfPrediction?.custom_gesture && !hfPrediction.custom_gesture.is_unknown && hfPrediction.custom_gesture.label) || hfPrediction?.letter)
-                        : currentGesture?.best_match}”
+                        : currentGesture?.label}”
                     </button>
                   )}
                 </>
@@ -618,10 +636,10 @@ export const SignTranslatorPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => submitPredictionFeedback(true)}
-                  disabled={!lastLandmarks}
+                  disabled={!lastLandmarks || isSubmittingCorrection}
                   className="px-3.5 py-1.5 rounded-full bg-[#344E41]/10 hover:bg-[#344E41] text-[#344E41] hover:text-[#FAF3E8] border border-[#344E41]/25 disabled:opacity-40 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Check className="w-3.5 h-3.5" /> Confirm Correct
+                  <Check className="w-3.5 h-3.5" /> {isSubmittingCorrection ? 'Saving...' : 'Confirm Correct'}
                 </button>
                 <button
                   type="button"
@@ -791,23 +809,67 @@ export const SignTranslatorPage: React.FC = () => {
               </button>
 
               <button
+                type="button"
+                disabled={!transcript.length && !fullSentence}
                 onClick={() => {
+                  const phrase = (fullSentence || transcript.join(' ')).trim();
+                  if (!phrase) return;
+                  const next = [phrase, ...savedPhrases.filter((p) => p !== phrase)].slice(0, 12);
+                  setSavedPhrases(next);
+                  try {
+                    localStorage.setItem(SAVED_PHRASES_KEY, JSON.stringify(next));
+                  } catch {
+                    // ignore storage quota errors
+                  }
                   setSavedBookmark(true);
                   setTimeout(() => setSavedBookmark(false), 2000);
                 }}
-                className="py-2.5 px-4 rounded-full bg-[#FAF3E8] hover:bg-[#EADBC8]/70 border border-[#573D32]/15 text-[#7C6255] hover:text-[#573D32] text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="py-2.5 px-4 rounded-full bg-[#FAF3E8] hover:bg-[#EADBC8]/70 disabled:opacity-45 border border-[#573D32]/15 text-[#7C6255] hover:text-[#573D32] text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <Bookmark className="w-3.5 h-3.5 text-[#BC6C4C]" />
-                <span>{savedBookmark ? 'Saved' : 'Bookmark'}</span>
+                <span>{savedBookmark ? 'Saved to List' : 'Save Phrase'}</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => { setTranscript([]); setFullSentence(''); }}
                 className="py-2.5 px-4 rounded-full bg-[#FAF3E8] hover:bg-[#B83B33]/12 border border-[#573D32]/15 hover:border-[#B83B33]/35 text-[#9E2A22] text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Clear
               </button>
             </div>
+
+            {savedPhrases.length > 0 && (
+              <div className="pt-3 border-t border-[#573D32]/10 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-[#7C6255]">
+                  <span>Saved Phrases ({savedPhrases.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSavedPhrases([]);
+                      try { localStorage.removeItem(SAVED_PHRASES_KEY); } catch {}
+                    }}
+                    className="text-[#9E2A22] hover:underline cursor-pointer"
+                  >
+                    Clear Saved
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                  {savedPhrases.map((phrase, idx) => (
+                    <button
+                      type="button"
+                      key={idx}
+                      onClick={() => speak(phrase, { lang: voiceLang })}
+                      className="px-3 py-1 rounded-full bg-[#FAF3E8] border border-[#573D32]/15 hover:border-[#BC6C4C] text-xs text-[#573D32] flex items-center gap-1.5 cursor-pointer"
+                      title="Click to speak saved phrase"
+                    >
+                      <Volume2 className="w-3 h-3 text-[#BC6C4C]" />
+                      <span className="truncate max-w-[180px]">{phrase}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

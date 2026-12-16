@@ -36,8 +36,12 @@ genai_legacy = None
 if GEMINI_API_KEY:
     try:
         from google import genai
-        genai_client = genai.Client(api_key=GEMINI_API_KEY)
-        logger.info("Initialized Google GenAI SDK (google.genai)")
+        from google.genai import types as genai_types
+        genai_client = genai.Client(
+            api_key=GEMINI_API_KEY,
+            http_options=genai_types.HttpOptions(timeout=6000),
+        )
+        logger.info("Initialized Google GenAI SDK (google.genai, timeout=6s)")
     except Exception as e:
         logger.warning(f"Could not initialize google.genai: {e}. Trying google.generativeai...")
         try:
@@ -51,10 +55,13 @@ else:
     logger.warning("No GEMINI_API_KEY found in environment. Running in linguistic/prototype fallback mode.")
 
 _GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash")
+_SENTENCE_CACHE: dict[tuple[str, ...], str] = {}
 
 
 def _generate_text(contents) -> str | None:
-    """Call configured Gemini client with valid model fallbacks."""
+    """Call configured Gemini client with valid model fallbacks and zero wasted offline retries."""
+    if not genai_client and not genai_legacy:
+        return None
     if genai_client:
         for model_name in _GEMINI_MODELS:
             try:
@@ -71,7 +78,7 @@ def _generate_text(contents) -> str | None:
         for model_name in _GEMINI_MODELS:
             try:
                 model = genai_legacy.GenerativeModel(model_name)
-                response = model.generate_content(contents)
+                response = model.generate_content(contents, request_options={"timeout": 6})
                 if response and response.text:
                     return response.text.strip()
             except Exception as e:
@@ -83,64 +90,102 @@ def _generate_text(contents) -> str | None:
 def reconstruct_sentence(words: list[str]) -> str:
     """
     Takes a list of recognized sign language glosses/words and reconstructs
-    a natural, grammatically correct spoken sentence using Gemini.
+    a natural, grammatically correct spoken sentence with bounded caching.
     """
-    if not words or len(words) == 0:
+    clean_words = [str(w).strip() for w in (words or []) if isinstance(w, str) and w.strip()]
+    if not clean_words:
         return "No words provided to convert."
+
+    if len(clean_words) == 1:
+        single = clean_words[0]
+        if single.upper() == "HELP":
+            return "I need immediate assistance, please help me!"
+        return f"{single.capitalize()}."
+
+    cache_key = tuple(w.upper() for w in clean_words)
+    if cache_key in _SENTENCE_CACHE:
+        return _SENTENCE_CACHE[cache_key]
 
     prompt = (
         "You are SignBridge AI, a real-time sign language interpreter.\n"
         "Convert the following list of recognized sign language words/glosses into a single, natural, "
         "grammatically correct spoken sentence.\n"
         "Do not add markdown formatting, quotes, or extra text. Return ONLY the reconstructed sentence.\n\n"
-        f"Sign words: {', '.join(words)}"
+        f"Sign words: {', '.join(clean_words)}"
     )
 
     generated = _generate_text(prompt)
     if generated:
-        return generated
-
-    # Smart heuristic fallback if API key is not set or call fails
-    joined = " ".join(words).lower()
-    if "water" in joined and "please" in joined:
-        return "May I please have some water?"
-    elif "help" in joined:
-        return "I need immediate assistance, please help me!"
-    elif "hello" in joined and "thank" in joined:
-        return "Hello, thank you very much!"
-    elif "eat" in joined:
-        return "I would like to eat something now."
+        result = generated
     else:
-        capitalized = [w.capitalize() for w in words]
-        return f"{' '.join(capitalized)}."
+        # Smart deterministic fallback if API key is not set or call fails
+        joined = " ".join(clean_words).lower()
+        if "water" in joined and "please" in joined:
+            result = "May I please have some water?"
+        elif "help" in joined:
+            result = "I need immediate assistance, please help me!"
+        elif "hello" in joined and "thank" in joined:
+            result = "Hello, thank you very much!"
+        elif "eat" in joined:
+            result = "I would like to eat something now."
+        else:
+            capitalized = [w.capitalize() for w in clean_words]
+            result = f"{' '.join(capitalized)}."
+
+    if len(_SENTENCE_CACHE) > 256:
+        _SENTENCE_CACHE.clear()
+    _SENTENCE_CACHE[cache_key] = result
+    return result
 
 
 def describe_scene(image_bytes: bytes, mime_type: str = "image/jpeg") -> str:
     """
     Sends a webcam snapshot to Gemini Vision model to produce a concise,
     spatially-oriented spoken description suitable for a visually impaired user.
+    Never fabricates objects or rooms when Gemini is unavailable.
     """
     if not image_bytes:
-        return "A workspace desk is directly ahead, and a doorway is visible to your right."
+        return "Scene narration unavailable: no camera image bytes were provided."
 
     prompt = (
         "You are SignBridge AI assisting a visually impaired listener.\n"
         "Describe this camera snapshot out loud in clear, concise, spatially-oriented English.\n"
         "Frame objects and people using terms like 'to your left', 'to your right', 'directly ahead', "
-        "or 'in the background'. Keep your response under 2 to 3 short sentences so it can be easily spoken aloud."
+        "or 'in the background'. Keep your response under 2 to 3 short sentences so it can be easily spoken aloud. "
+        "If an area is dark, blurry, or unclear, state that honestly instead of guessing."
     )
 
     try:
         pil_image = Image.open(io.BytesIO(image_bytes))
     except Exception as e:
         logger.error(f"Failed to open image bytes with PIL: {e}")
-        return "A workspace desk is directly ahead, and a doorway is visible to your right."
+        return "Scene narration unavailable: the captured camera frame could not be decoded."
 
     generated = _generate_text([pil_image, prompt])
     if generated:
         return generated
 
-    return "A desk with a laptop is directly ahead, and a doorway is visible to your right."
+    # Honest local CV fallback instead of fabricated room descriptions
+    try:
+        from vision_navigator import analyze_navigation_frame
+        nav_res = analyze_navigation_frame(image_bytes)
+        nav = nav_res.get("navigation", {})
+        dets = nav_res.get("detections", [])
+        if dets:
+            summary_items = ", ".join(
+                f"{d['label']} ({d['position']}, {d['proximity']})" for d in dets[:3]
+            )
+            return (
+                f"Gemini scene narration unavailable. Local computer vision detected: {summary_items}. "
+                f"{nav.get('instruction', '')}".strip()
+            )
+        return (
+            f"Gemini scene narration unavailable. Local vision guidance: "
+            f"{nav.get('instruction', 'Unable to verify scene details.')}"
+        )
+    except Exception as nav_err:
+        logger.warning(f"Local CV fallback failed in describe_scene: {nav_err}")
+        return "Scene narration unavailable: Gemini API is not configured and local vision analysis failed."
 
 
 # ── Speech-to-Sign Linguistic & Grammar Transformation ────────────────────────
@@ -214,7 +259,8 @@ def _rule_based_sign_grammar(text: str, dialect: str) -> dict:
     if dropped_any:
         notes.append("Omitted English articles and copulas (am/is/are/a/the).")
 
-    is_isl = "ISL" in dialect.upper() or "INDIAN" in dialect.upper()
+    up_dialect = dialect.upper()
+    is_isl = "INDIAN" in up_dialect or ("ISL" in up_dialect and "INTERNATIONAL" not in up_dialect)
 
     # Apply SOV/Topic-Comment reordering for simple "ME VERB OBJECT" clauses
     # e.g., ["ME", "WANT", "WATER"] -> ["ME", "WATER", "WANT"] (ISL) or ["WATER", "ME", "WANT"] (ASL)
@@ -253,6 +299,9 @@ def _rule_based_sign_grammar(text: str, dialect: str) -> dict:
     }
 
 
+_GLOSS_CACHE: dict[tuple[str, str], dict] = {}
+
+
 def text_to_sign_gloss(
     text: str,
     dialect: str = "Indian Sign Language (ISL)",
@@ -261,11 +310,26 @@ def text_to_sign_gloss(
     """
     Convert spoken English text into a sign-language gloss sequence accounting
     for sign-language grammar (never naive word-for-word mapping).
-    Uses Gemini when configured, with a grammar-aware linguistic fallback.
+    Uses bounded response caching and deterministic linguistic fallback.
     """
     cleaned = (text or "").strip()
     if not cleaned:
         raise ValueError("Spoken text must not be empty.")
+
+    cache_key = (dialect.strip().lower(), cleaned.lower())
+    if cache_key in _GLOSS_CACHE:
+        return dict(_GLOSS_CACHE[cache_key])
+
+    # Local-first resolution: avoid redundant Gemini network calls when simple everyday phrases
+    # deterministically resolve to known vocabulary via local sign grammar rules.
+    local_rule = _rule_based_sign_grammar(cleaned, dialect)
+    avail_set = {s.strip().upper() for s in (available_signs or [])}
+    local_glosses = local_rule.get("glosses") or []
+    if local_glosses and len(local_glosses) <= 3 and avail_set and all(g in avail_set for g in local_glosses):
+        if len(_GLOSS_CACHE) > 256:
+            _GLOSS_CACHE.clear()
+        _GLOSS_CACHE[cache_key] = dict(local_rule)
+        return local_rule
 
     vocab_hint = ", ".join(sorted(available_signs)) if available_signs else "HELLO, THANK YOU, YES, NO, WATER, PLEASE, EAT, HELP, MY, NAME, IS, SORRY"
     prompt = (
@@ -283,6 +347,7 @@ def text_to_sign_gloss(
         f'Spoken sentence: "{cleaned}"'
     )
 
+    result = None
     generated = _generate_text(prompt)
     if generated:
         try:
@@ -290,7 +355,7 @@ def text_to_sign_gloss(
             parsed = json.loads(raw_json)
             glosses = [str(g).strip().upper() for g in parsed.get("glosses", []) if str(g).strip()]
             if glosses:
-                return {
+                result = {
                     "intent": str(parsed.get("intent", "statement")),
                     "glosses": glosses,
                     "grammar_notes": str(parsed.get("grammar_notes", f"Transformed into {dialect} grammar via Gemini.")),
@@ -299,4 +364,10 @@ def text_to_sign_gloss(
         except Exception as e:
             logger.warning(f"Could not parse Gemini sign gloss JSON ({e}); falling back to grammar rules.")
 
-    return _rule_based_sign_grammar(cleaned, dialect)
+    if result is None:
+        result = _rule_based_sign_grammar(cleaned, dialect)
+
+    if len(_GLOSS_CACHE) > 256:
+        _GLOSS_CACHE.clear()
+    _GLOSS_CACHE[cache_key] = dict(result)
+    return result

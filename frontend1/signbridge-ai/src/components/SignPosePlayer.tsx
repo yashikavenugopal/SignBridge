@@ -243,6 +243,14 @@ export const SignPosePlayer: React.FC<SignPosePlayerProps> = ({
           ref={canvasRef}
           width={560}
           height={390}
+          role="img"
+          aria-label={
+            currentStep
+              ? `21-point 3D hand landmark pose for sign ${currentStep.gloss}${
+                  currentStep.subLabel ? ` (${currentStep.subLabel})` : ''
+                }`
+              : 'Sign pose stage'
+          }
           className="w-full h-full object-contain"
         />
 

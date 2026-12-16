@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Hand,
   MessageSquareText,
+  BookOpen,
   Eye,
   ShieldAlert,
   Settings,
@@ -11,9 +12,41 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { IMAGES } from '../assets/images';
+import { API_BASE_URL } from '../config';
+import { loadSettings } from '../utils/settings';
 
 export const Sidebar: React.FC = () => {
   const navigate = useNavigate();
+  const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
+  const [classCount, setClassCount] = useState<number | null>(null);
+  const [profileName, setProfileName] = useState<string>(() => loadSettings().profileName);
+
+  useEffect(() => {
+    let active = true;
+    const fetchStatus = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/gesture-status`, {
+          signal: AbortSignal.timeout(2500),
+        });
+        if (!res.ok) throw new Error('offline');
+        const data = await res.json();
+        if (active) {
+          setBackendOnline(true);
+          setClassCount(Array.isArray(data.classes) ? data.classes.length : null);
+        }
+      } catch {
+        if (active) setBackendOnline(false);
+      }
+    };
+    fetchStatus();
+
+    const syncProfile = () => setProfileName(loadSettings().profileName);
+    window.addEventListener('signbridge-settings-updated', syncProfile as EventListener);
+    return () => {
+      active = false;
+      window.removeEventListener('signbridge-settings-updated', syncProfile as EventListener);
+    };
+  }, []);
 
   const navItems = [
     {
@@ -21,7 +54,6 @@ export const Sidebar: React.FC = () => {
       path: '/dashboard',
       label: 'Accessibility Hub',
       icon: LayoutDashboard,
-      badge: 'Hub',
     },
     {
       index: '02',
@@ -42,17 +74,22 @@ export const Sidebar: React.FC = () => {
       path: '/sign-trainer',
       label: 'ISL Sign Trainer',
       icon: Sparkles,
-      badge: 'Learn',
     },
     {
       index: '05',
-      path: '/vision',
-      label: 'Vision Assistant',
-      icon: Eye,
-      badge: 'Vision',
+      path: '/dictionary',
+      label: 'ISL Dictionary',
+      icon: BookOpen,
+      badge: '14 Cats',
     },
     {
       index: '06',
+      path: '/vision',
+      label: 'Vision Assistant',
+      icon: Eye,
+    },
+    {
+      index: '07',
       path: '/emergency',
       label: 'Emergency SOS',
       icon: ShieldAlert,
@@ -60,7 +97,7 @@ export const Sidebar: React.FC = () => {
       isEmergency: true,
     },
     {
-      index: '07',
+      index: '08',
       path: '/settings',
       label: 'Preferences',
       icon: Settings,
@@ -75,6 +112,7 @@ export const Sidebar: React.FC = () => {
       {/* Editorial Brand Header */}
       <div className="px-6 py-5 border-b border-[#573D32]/[0.08]">
         <button
+          type="button"
           onClick={() => navigate('/')}
           className="flex items-center gap-3.5 text-left w-full group cursor-pointer"
           aria-label="SignBridge AI Home"
@@ -84,7 +122,6 @@ export const Sidebar: React.FC = () => {
               src={IMAGES.logo}
               alt="SignBridge AI"
               className="w-6 h-6 object-contain"
-              referrerPolicy="no-referrer"
             />
           </div>
           <div className="min-w-0">
@@ -92,20 +129,17 @@ export const Sidebar: React.FC = () => {
               <span className="font-display text-base font-semibold tracking-[-0.02em] text-[#573D32]">
                 SignBridge <span className="font-serif-editorial italic font-normal text-[#BC6C4C]">AI</span>
               </span>
-              <span className="font-mono text-[9.5px] text-[#344E41] bg-[#344E41]/10 px-1.5 py-0.5 rounded-full uppercase tracking-widest font-medium">
-                v2.4
-              </span>
             </div>
             <p className="font-mono text-[9.5px] tracking-[0.15em] uppercase text-[#7C6255] truncate mt-0.5">
-              Communication Atelier
+              ISL Accessibility Studio
             </p>
           </div>
         </button>
       </div>
 
       {/* Navigation List */}
-      <nav className="flex-1 overflow-y-auto px-4 py-5 space-y-1">
-        <div className="px-3 pb-2.5 font-mono text-[10px] tracking-[0.2em] uppercase text-[#7C6255]/80">
+      <nav aria-label="Workspace Modules" className="flex-1 overflow-y-auto px-4 py-5 space-y-1">
+        <div className="px-3 pb-2.5 font-mono text-[10px] tracking-[0.2em] uppercase text-[#7C6255]">
           Workspace Modules
         </div>
 
@@ -117,11 +151,11 @@ export const Sidebar: React.FC = () => {
               `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all group border ${
                 item.isEmergency
                   ? isActive
-                    ? 'bg-[#B83B33]/14 text-[#9E2A22] border-[#B83B33]/35 shadow-2xs'
+                    ? 'bg-[#B83B33]/14 text-[#9E2A22] border-[#B83B33]/35 shadow-xs'
                     : 'text-[#9E2A22] border-transparent hover:bg-[#B83B33]/[0.08] hover:border-[#B83B33]/20'
                   : isActive
                   ? 'bg-[#FAF3E8] text-[#573D32] border-[#D4A373]/45 shadow-[0_8px_18px_-10px_rgba(87,61,50,0.22)]'
-                  : 'text-[#7C6255] border-transparent hover:text-[#573D32] hover:bg-[#FAF3E8]/55'
+                  : 'text-[#6D5448] border-transparent hover:text-[#573D32] hover:bg-[#FAF3E8]/55'
               }`
             }
           >
@@ -134,7 +168,7 @@ export const Sidebar: React.FC = () => {
                         ? 'text-[#B83B33]'
                         : isActive
                         ? 'text-[#BC6C4C] font-semibold'
-                        : 'text-[#7C6255]/55 group-hover:text-[#BC6C4C]'
+                        : 'text-[#7C6255]/75 group-hover:text-[#BC6C4C]'
                     }`}
                   >
                     {item.index}
@@ -145,7 +179,7 @@ export const Sidebar: React.FC = () => {
                         ? 'text-[#B83B33]'
                         : isActive
                         ? 'text-[#BC6C4C]'
-                        : 'text-[#7C6255] group-hover:text-[#573D32]'
+                        : 'text-[#6D5448] group-hover:text-[#573D32]'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
@@ -157,7 +191,7 @@ export const Sidebar: React.FC = () => {
                         ? 'bg-[#B83B33]/12 text-[#9E2A22] border border-[#B83B33]/25'
                         : isActive
                         ? 'bg-[#344E41]/10 text-[#344E41] border border-[#344E41]/20'
-                        : 'bg-[#573D32]/[0.05] text-[#7C6255]'
+                        : 'bg-[#573D32]/[0.06] text-[#6D5448]'
                     }`}
                   >
                     {item.badge}
@@ -168,71 +202,79 @@ export const Sidebar: React.FC = () => {
           </NavLink>
         ))}
 
-        <div className="pt-5 px-3 pb-2 font-mono text-[10px] tracking-[0.2em] uppercase text-[#7C6255]/80">
-          Editorial Showcase
+        <div className="pt-4 px-1">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-[#6D5448] hover:text-[#573D32] hover:bg-[#FAF3E8]/60 border border-transparent hover:border-[#573D32]/10 transition-all cursor-pointer"
+          >
+            <span className="flex items-center gap-2.5">
+              <ArrowLeft className="w-3.5 h-3.5 text-[#BC6C4C]" />
+              <span>Overview Page</span>
+            </span>
+          </button>
         </div>
-
-        <button
-          onClick={() => navigate('/')}
-          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-[#7C6255] hover:text-[#573D32] hover:bg-[#FAF3E8]/60 border border-transparent hover:border-[#573D32]/10 transition-all cursor-pointer"
-        >
-          <span className="flex items-center gap-2.5">
-            <ArrowLeft className="w-3.5 h-3.5 text-[#BC6C4C]" />
-            <span>Back to Overview</span>
-          </span>
-        </button>
       </nav>
 
-      {/* Engine Telemetry */}
-      <div className="mx-4 mb-3 p-4 rounded-2xl bg-[#FAF3E8]/95 border border-[#573D32]/[0.08] shadow-[0_6px_18px_-12px_rgba(87,61,50,0.16)]">
-        <div className="flex items-center justify-between mb-3">
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#573D32] font-medium">
-            Neural Telemetry
+      {/* Live Backend & Model Status (real API state, never fabricated) */}
+      <div className="mx-4 mb-3 p-3.5 rounded-2xl bg-[#FAF3E8]/95 border border-[#573D32]/[0.08] shadow-xs">
+        <div className="flex items-center justify-between mb-2">
+          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#573D32] font-medium">
+            Service Status
           </span>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#344E41] font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#344E41] animate-pulse" />
-            60 FPS
+          <span
+            className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-medium ${
+              backendOnline === true
+                ? 'text-[#344E41]'
+                : backendOnline === false
+                ? 'text-[#9E2A22]'
+                : 'text-[#7C6255]'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                backendOnline === true
+                  ? 'bg-[#344E41]'
+                  : backendOnline === false
+                  ? 'bg-[#B83B33]'
+                  : 'bg-[#D4A373]'
+              }`}
+            />
+            {backendOnline === true ? 'Connected' : backendOnline === false ? 'Offline' : 'Checking'}
           </span>
         </div>
-        <div className="space-y-1.5 font-mono text-[10px] text-[#7C6255]">
+        <div className="space-y-1 font-mono text-[10px] text-[#6D5448]">
           <div className="flex justify-between">
-            <span>Vision Pipeline</span>
-            <span className="text-[#573D32] font-medium">Online</span>
-          </div>
-          <div className="flex justify-between">
-            <span>MediaPipe Latency</span>
-            <span className="text-[#BC6C4C] font-medium">12 ms</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Speech Engine</span>
-            <span className="text-[#344E41] font-medium">Active</span>
+            <span>Trained Classes</span>
+            <span className="text-[#573D32] font-medium">
+              {classCount !== null ? `${classCount} active` : '—'}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* User Footer */}
-      <div className="px-5 py-4 border-t border-[#573D32]/[0.08] bg-[#EADBC8]/70 flex items-center justify-between">
+      {/* Profile Footer */}
+      <div className="px-5 py-3.5 border-t border-[#573D32]/[0.08] bg-[#EADBC8]/70 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <img
             src={IMAGES.userAvatar}
-            alt="Demo User"
+            alt={profileName}
             className="w-8 h-8 rounded-full border border-[#BC6C4C]/45 object-cover shrink-0"
-            referrerPolicy="no-referrer"
           />
           <div className="min-w-0">
-            <h4 className="text-xs font-medium text-[#573D32] truncate">Demo User</h4>
-            <p className="font-mono text-[10px] text-[#BC6C4C] uppercase tracking-wider">
+            <h4 className="text-xs font-medium text-[#573D32] truncate">{profileName}</h4>
+            <p className="font-mono text-[10px] text-[#7C6255] uppercase tracking-wider">
               Studio Profile
             </p>
           </div>
         </div>
         <button
+          type="button"
           onClick={() => navigate('/settings')}
-          className="p-2 rounded-lg text-[#7C6255] hover:text-[#573D32] hover:bg-[#FAF3E8]/70 transition-colors cursor-pointer"
-          title="Account Settings"
-          aria-label="Open Settings"
+          aria-label="Open preferences"
+          className="p-1.5 rounded-full hover:bg-[#FAF3E8] text-[#6D5448] hover:text-[#573D32] transition-colors cursor-pointer"
         >
-          <Settings className="w-4 h-4" />
+          <Settings className="w-3.5 h-3.5" />
         </button>
       </div>
     </aside>

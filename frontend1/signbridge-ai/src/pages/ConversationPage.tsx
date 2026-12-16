@@ -15,11 +15,13 @@ import {
   Database,
   Trash2,
 } from 'lucide-react';
-import { speak } from '../utils/tts';
+import { speak, cancelSpeech } from '../utils/tts';
 import { API_BASE_URL } from '../config';
 import { useDialect } from '../context/DialectContext';
 import { useGestureEngine } from '../hooks/useGestureEngine';
 import { SignPosePlayer, SignSequenceUnit, flattenSequenceToSteps } from '../components/SignPosePlayer';
+import { loadSettings } from '../utils/settings';
+import { attachCameraStream, drawHandSkeleton } from '../utils/handCanvas';
 
 interface HistoryLine {
   id: string;
@@ -54,10 +56,14 @@ const CONNECTIONS: [number, number][] = [
 const SESSION_ID = 'live-conversation-default';
 
 export const ConversationPage: React.FC = () => {
-  const { dialect, speechRecognitionLang } = useDialect();
+  const { dialect, speechRecognitionLang, voiceLang } = useDialect();
+  const dialectRef = useRef(dialect);
+  dialectRef.current = dialect;
 
   const [isListening, setIsListening] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [interimTranscript, setInterimTranscript] = useState('');
   const [persistEnabled, setPersistEnabled] = useState(true);
   const [history, setHistory] = useState<HistoryLine[]>([]);
@@ -73,7 +79,8 @@ export const ConversationPage: React.FC = () => {
   const signStableRef = useRef<{ label: string | null; count: number }>({ label: null, count: 0 });
   const signCooldownRef = useRef(false);
 
-  const { isReady, currentGesture, lastLandmarks, classificationSeq } = useGestureEngine(videoRef);
+  const { isReady, mediaPipeError, backendError, currentGesture, lastLandmarks, classificationSeq } =
+    useGestureEngine(videoRef);
 
   // Speech-to-ISL visual output state
   const [islVisual, setIslVisual] = useState<SpeechToSignResult | null>(null);
@@ -94,8 +101,12 @@ export const ConversationPage: React.FC = () => {
   // Load persisted conversation history on mount
   useEffect(() => {
     fetch(`${API_BASE_URL}/conversation/history?session_id=${encodeURIComponent(SESSION_ID)}`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((data) => {
+        setHistoryError(null);
         if (Array.isArray(data.messages) && data.messages.length > 0) {
           setHistory(
             data.messages.map((m: any) => ({
@@ -112,7 +123,8 @@ export const ConversationPage: React.FC = () => {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => setHistoryError('Unable to reach conversation history server; new turns will stay in local view.'));
+    return () => cancelSpeech();
   }, []);
 
   // Scroll to bottom on new messages
@@ -122,58 +134,28 @@ export const ConversationPage: React.FC = () => {
     }
   }, [history, interimTranscript]);
 
-  // Camera stream management for Sign-to-Speech
+  // Camera stream management with cancellation guard
   useEffect(() => {
-    let stream: MediaStream | null = null;
-    if (isCameraActive) {
-      navigator.mediaDevices
-        ?.getUserMedia({ video: { width: 1280, height: 720 } })
-        .then((s) => {
-          stream = s;
-          if (videoRef.current) videoRef.current.srcObject = s;
-        })
-        .catch(() => setIsCameraActive(false));
-    } else if (videoRef.current?.srcObject) {
-      (videoRef.current.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
-      videoRef.current.srcObject = null;
-    }
-    return () => {
-      stream?.getTracks().forEach((t) => t.stop());
-    };
+    return attachCameraStream(videoRef, isCameraActive, (err) => {
+      setCameraError(err);
+      if (err) setIsCameraActive(false);
+    });
   }, [isCameraActive]);
 
-  // Draw hand landmarks on conversation camera preview
+  // Draw hand landmarks cleanly (mirrored canvas matches mirrored video)
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!lastLandmarks?.length) return;
-
-    ctx.strokeStyle = '#D4A373';
-    ctx.lineWidth = 2.5;
-    CONNECTIONS.forEach(([i, j]) => {
-      const a = lastLandmarks[i], b = lastLandmarks[j];
-      ctx.beginPath();
-      ctx.moveTo((1 - a.x) * canvas.width, a.y * canvas.height);
-      ctx.lineTo((1 - b.x) * canvas.width, b.y * canvas.height);
-      ctx.stroke();
-    });
-    lastLandmarks.forEach((p) => {
-      ctx.fillStyle = '#BC6C4C';
-      ctx.beginPath();
-      ctx.arc((1 - p.x) * canvas.width, p.y * canvas.height, 4, 0, 2 * Math.PI);
-      ctx.fill();
+    drawHandSkeleton(canvasRef.current, lastLandmarks, {
+      lineColor: '#D4A373',
+      jointColor: '#BC6C4C',
     });
   }, [lastLandmarks]);
 
-  // Accumulate stable ISL signs into signBuffer
+  // Accumulate stable word signs into signBuffer (excludes single A-Z letters)
   useEffect(() => {
     if (!isCameraActive || signCooldownRef.current || !lastLandmarks?.length) return;
     const label = currentGesture?.label;
     const conf = currentGesture?.confidence || 0;
-    if (label && conf >= 0.45) {
+    if (label && label.length > 1 && !currentGesture?.is_unknown && conf >= 0.45) {
       if (label === signStableRef.current.label) {
         signStableRef.current.count += 1;
       } else {
@@ -206,14 +188,16 @@ export const ConversationPage: React.FC = () => {
   }, [isPlayingIsl, activeStepIndex, islSteps, islSpeed]);
 
   const translateToIslVisual = async (text: string) => {
+    const activeDialect = dialectRef.current;
+    const isAsl = activeDialect.toUpperCase().includes('ASL') || activeDialect.toUpperCase().includes('AMERICAN');
     try {
       const res = await fetch(`${API_BASE_URL}/speech-to-sign`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text,
-          dialect: 'Indian Sign Language (ISL)',
-          allow_fingerspelling: false,
+          dialect: activeDialect,
+          allow_fingerspelling: isAsl,
         }),
       });
       const data = await res.json();
@@ -235,6 +219,7 @@ export const ConversationPage: React.FC = () => {
     mode: 'spoken' | 'signed' | 'typed' = sender === 'hearing' ? 'spoken' : 'typed',
     glosses?: string[]
   ) => {
+    const activeDialect = dialectRef.current;
     let resolvedGlosses = glosses;
     let islSummary: any = undefined;
 
@@ -256,8 +241,10 @@ export const ConversationPage: React.FC = () => {
     };
     setHistory((prev) => [...prev, line]);
 
-    // Auto-speak deaf participant's message for the hearing listener
-    if (sender === 'deaf') speak(text);
+    // Auto-speak deaf participant's message when autoSpeak preference is enabled
+    if (sender === 'deaf' && loadSettings().autoSpeak) {
+      speak(text, { lang: voiceLang });
+    }
 
     if (persistRef.current) {
       fetch(`${API_BASE_URL}/conversation/messages`, {
@@ -267,7 +254,7 @@ export const ConversationPage: React.FC = () => {
           session_id: SESSION_ID,
           sender,
           mode,
-          dialect,
+          dialect: activeDialect,
           raw_text: text,
           glosses: resolvedGlosses || [],
           isl_summary: islSummary,
@@ -275,6 +262,9 @@ export const ConversationPage: React.FC = () => {
       }).catch(() => {});
     }
   };
+
+  const addToHistoryRef = useRef(addToHistory);
+  addToHistoryRef.current = addToHistory;
 
   // Initialise SpeechRecognition (continuous mode with interim results)
   useEffect(() => {
@@ -303,7 +293,7 @@ export const ConversationPage: React.FC = () => {
       }
 
       if (finalText.trim()) {
-        addToHistory('hearing', finalText.trim(), 'spoken');
+        addToHistoryRef.current('hearing', finalText.trim(), 'spoken');
         setInterimTranscript('');
       } else {
         setInterimTranscript(interimText);
@@ -311,7 +301,14 @@ export const ConversationPage: React.FC = () => {
     };
 
     recognition.onerror = (e: any) => {
-      setMicError(`Microphone error: ${e?.error || 'permission denied or unavailable'}`);
+      const code = e?.error || 'unknown';
+      const detail =
+        code === 'not-allowed'
+          ? 'Microphone permission denied. Allow microphone access in browser settings.'
+          : code === 'network'
+          ? 'Speech recognition network service unavailable (try Chrome with active internet, or type below).'
+          : `Microphone error: ${code}`;
+      setMicError(detail);
       setIsListening(false);
     };
     recognition.onend = () => {
@@ -408,6 +405,15 @@ export const ConversationPage: React.FC = () => {
       title="Two-Way Live Conversation (ISL)"
       description="Bidirectional ISL communication: live Sign-to-Speech camera translation paired with Speech-to-ISL visual output."
     >
+      {(historyError || cameraError || mediaPipeError || backendError) && (
+        <div
+          role="alert"
+          className="mb-4 p-4 rounded-2xl bg-[#B83B33]/10 border border-[#B83B33]/30 text-[#9E2A22] text-xs font-medium"
+        >
+          {cameraError || mediaPipeError || backendError || historyError}
+        </div>
+      )}
+
       {/* Context & Session Persistence Bar */}
       <div className="atelier-panel p-4 rounded-2xl mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2 overflow-x-auto">
@@ -623,7 +629,7 @@ export const ConversationPage: React.FC = () => {
                     ref={canvasRef}
                     width={1280}
                     height={720}
-                    className="absolute inset-0 w-full h-full pointer-events-none"
+                    className="absolute inset-0 w-full h-full pointer-events-none transform -scale-x-100"
                   />
                   <div className="absolute bottom-2.5 inset-x-2.5 atelier-glass px-3.5 py-2 rounded-xl flex items-center justify-between text-xs">
                     <span className="font-mono text-[#573D32] font-medium">

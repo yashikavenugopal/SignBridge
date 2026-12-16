@@ -104,7 +104,7 @@ def controlled_retrain(force: bool = False, notes: str = "") -> dict:
         )
 
     classes = sorted(combined.keys())
-    class_to_id = {c: i for i, c in enumerate(classes)}
+    class_to_id = gm._assign_monotonic_class_ids(classes)
     id_to_class = {i: c for c, i in class_to_id.items()}
 
     X_raw_list, y_list = [], []
@@ -188,7 +188,10 @@ def controlled_retrain(force: bool = False, notes: str = "") -> dict:
         centroid_thresholds[lbl] = round(max(0.25, float(sims.min()) - 0.15), 4)
 
     trained_at = _now_iso()
+    existing_tags = {v["version_tag"] for v in versions}
     next_num = len(versions) + 1
+    while f"v{next_num}" in existing_tags:
+        next_num += 1
     version_tag = f"v{next_num}"
     ckpt_path = _versions_dir() / f"model_{version_tag}.pkl"
 
@@ -255,8 +258,9 @@ def controlled_retrain(force: bool = False, notes: str = "") -> dict:
         notes=notes or f"Controlled retrain with {total_approved} approved correction samples.",
     )
 
-    # Hot-reload into gesture_model memory
+    # Hot-reload into gesture_model memory and refresh dependent caches
     gm.reload_state()
+    gm._sync_external_caches()
 
     return {
         "status": "promoted",
@@ -282,6 +286,7 @@ def rollback_version(version_id: int) -> dict:
 
     storage.set_active_model_version(version_id, ver["model_type"])
     gm.reload_state()
+    gm._sync_external_caches()
 
     return {
         "status": "rolled_back",

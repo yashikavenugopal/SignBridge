@@ -1,3 +1,1 @@
-import useGestureEngine from './frontend/src/hooks/useGestureEngine';
-
-export default useGestureEngine;
+export { useGestureEngine as default, useGestureEngine } from './frontend1/signbridge-ai/src/hooks/useGestureEngine';

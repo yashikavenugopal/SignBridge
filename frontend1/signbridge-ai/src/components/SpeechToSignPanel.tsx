@@ -37,6 +37,9 @@ export const SpeechToSignPanel: React.FC = () => {
 
   const recognitionRef = useRef<any>(null);
   const finalTranscriptRef = useRef<string>('');
+  const dialectRef = useRef<string>(dialect);
+  dialectRef.current = dialect;
+  const shouldTranslateOnEndRef = useRef<boolean>(false);
 
   const steps = useMemo(
     () => (result ? flattenSequenceToSteps(result.sequence) : []),
@@ -57,7 +60,7 @@ export const SpeechToSignPanel: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: cleaned,
-          dialect,
+          dialect: dialectRef.current,
           allow_fingerspelling: true,
         }),
       });
@@ -76,6 +79,8 @@ export const SpeechToSignPanel: React.FC = () => {
       setIsTranslating(false);
     }
   };
+  const translateRef = useRef(translateTextToSign);
+  translateRef.current = translateTextToSign;
 
   // Setup Web Speech API SpeechRecognition
   useEffect(() => {
@@ -108,11 +113,14 @@ export const SpeechToSignPanel: React.FC = () => {
     };
 
     recognition.onerror = (event: any) => {
+      shouldTranslateOnEndRef.current = false;
       const code = event?.error;
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         setMicError('Microphone permission denied. Please allow microphone access in your browser or type your sentence below.');
       } else if (code === 'no-speech') {
         setMicError('No speech detected. Please speak clearly near your microphone.');
+      } else if (code === 'network') {
+        setMicError('Speech recognition network service unavailable. Type your sentence below instead.');
       } else {
         setMicError(`Speech recognition error: ${code || 'unknown'}.`);
       }
@@ -122,20 +130,22 @@ export const SpeechToSignPanel: React.FC = () => {
     recognition.onend = () => {
       setIsRecording(false);
       setInterimText('');
-      if (finalTranscriptRef.current.trim()) {
-        translateTextToSign(finalTranscriptRef.current);
+      if (shouldTranslateOnEndRef.current && finalTranscriptRef.current.trim()) {
+        shouldTranslateOnEndRef.current = false;
+        translateRef.current(finalTranscriptRef.current);
       }
     };
 
     recognitionRef.current = recognition;
     return () => {
+      shouldTranslateOnEndRef.current = false;
       try {
         recognition.stop();
       } catch {
         // Ignore cleanup stop errors
       }
     };
-  }, [speechRecognitionLang, dialect]);
+  }, [speechRecognitionLang]);
 
   const startRecording = async () => {
     setMicError(null);
@@ -154,12 +164,14 @@ export const SpeechToSignPanel: React.FC = () => {
         stream.getTracks().forEach((t) => t.stop());
       }
       finalTranscriptRef.current = '';
+      shouldTranslateOnEndRef.current = true;
       setSpokenText('');
       setInterimText('');
       recognitionRef.current.lang = speechRecognitionLang;
       recognitionRef.current.start();
       setIsRecording(true);
     } catch {
+      shouldTranslateOnEndRef.current = false;
       setMicError('Microphone access blocked or unavailable. Check browser permissions or type your sentence below.');
       setIsRecording(false);
     }

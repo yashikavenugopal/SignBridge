@@ -9,3 +9,5 @@ venv/
 .venv/
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
