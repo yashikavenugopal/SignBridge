@@ -1,10 +1,11 @@
 {
-  "version_tag": "v2",
+  "version_tag": "v12",
   "classes": [
     "A",
     "B",
     "C",
     "D",
+    "DRINK",
     "E",
     "EAT",
     "F",
@@ -29,12 +30,15 @@
     "R",
     "S",
     "SORRY",
+    "STOP",
     "T",
     "THANK YOU",
     "U",
     "V",
     "W",
     "WATER",
+    "WHERE",
+    "WHO",
     "X",
     "Y",
     "YES",
@@ -45,6 +49,7 @@
     "B": 1,
     "C": 2,
     "D": 3,
+    "DRINK": 38,
     "E": 4,
     "EAT": 5,
     "F": 6,
@@ -69,24 +74,27 @@
     "R": 25,
     "S": 26,
     "SORRY": 27,
+    "STOP": 39,
     "T": 28,
     "THANK YOU": 29,
     "U": 30,
     "V": 31,
     "W": 32,
     "WATER": 33,
+    "WHO": 40,
     "X": 34,
     "Y": 35,
     "YES": 36,
-    "Z": 37
+    "Z": 37,
+    "WHERE": 41
   },
   "feature_dim": 77,
   "raw_vector_dim": 63,
   "metrics": {
-    "total_samples": 1122,
-    "train_split_samples": 897,
-    "val_split_samples": 225,
-    "heldout_val_accuracy": 0.9956,
+    "total_samples": 1269,
+    "train_split_samples": 1015,
+    "val_split_samples": 254,
+    "heldout_val_accuracy": 0.9921,
     "full_train_accuracy": 1.0,
     "per_class": {
       "A": {
@@ -117,6 +125,13 @@
         "val_correct": 5,
         "val_accuracy": 1.0
       },
+      "DRINK": {
+        "class_id": 38,
+        "total_samples": 28,
+        "val_samples": 6,
+        "val_correct": 6,
+        "val_accuracy": 1.0
+      },
       "E": {
         "class_id": 4,
         "total_samples": 26,
@@ -126,9 +141,9 @@
       },
       "EAT": {
         "class_id": 5,
-        "total_samples": 53,
-        "val_samples": 11,
-        "val_correct": 11,
+        "total_samples": 70,
+        "val_samples": 14,
+        "val_correct": 14,
         "val_accuracy": 1.0
       },
       "F": {
@@ -141,8 +156,8 @@
       "G": {
         "class_id": 7,
         "total_samples": 27,
-        "val_samples": 6,
-        "val_correct": 6,
+        "val_samples": 5,
+        "val_correct": 5,
         "val_accuracy": 1.0
       },
       "H": {
@@ -156,14 +171,14 @@
         "class_id": 9,
         "total_samples": 35,
         "val_samples": 7,
-        "val_correct": 7,
-        "val_accuracy": 1.0
+        "val_correct": 6,
+        "val_accuracy": 0.8571
       },
       "HELP": {
         "class_id": 10,
-        "total_samples": 49,
-        "val_samples": 10,
-        "val_correct": 10,
+        "total_samples": 66,
+        "val_samples": 13,
+        "val_correct": 13,
         "val_accuracy": 1.0
       },
       "I": {
@@ -231,9 +246,9 @@
       },
       "NO": {
         "class_id": 20,
-        "total_samples": 25,
-        "val_samples": 5,
-        "val_correct": 5,
+        "total_samples": 39,
+        "val_samples": 8,
+        "val_correct": 8,
         "val_accuracy": 1.0
       },
       "O": {
@@ -252,9 +267,9 @@
       },
       "PLEASE": {
         "class_id": 23,
-        "total_samples": 25,
-        "val_samples": 5,
-        "val_correct": 5,
+        "total_samples": 34,
+        "val_samples": 7,
+        "val_correct": 7,
         "val_accuracy": 1.0
       },
       "Q": {
@@ -283,6 +298,13 @@
         "total_samples": 43,
         "val_samples": 9,
         "val_correct": 9,
+        "val_accuracy": 1.0
+      },
+      "STOP": {
+        "class_id": 39,
+        "total_samples": 32,
+        "val_samples": 7,
+        "val_correct": 7,
         "val_accuracy": 1.0
       },
       "T": {
@@ -327,6 +349,20 @@
         "val_correct": 6,
         "val_accuracy": 1.0
       },
+      "WHERE": {
+        "class_id": 41,
+        "total_samples": 15,
+        "val_samples": 3,
+        "val_correct": 3,
+        "val_accuracy": 1.0
+      },
+      "WHO": {
+        "class_id": 40,
+        "total_samples": 15,
+        "val_samples": 3,
+        "val_correct": 3,
+        "val_accuracy": 1.0
+      },
       "X": {
         "class_id": 34,
         "total_samples": 26,
@@ -362,13 +398,14 @@
     "B": 0.7635,
     "C": 0.8481,
     "D": 0.8478,
+    "DRINK": 0.8439,
     "E": 0.8494,
-    "EAT": 0.6766,
+    "EAT": 0.4521,
     "F": 0.6654,
     "G": 0.833,
     "H": 0.8425,
     "HELLO": 0.25,
-    "HELP": 0.4337,
+    "HELP": 0.3922,
     "I": 0.8497,
     "IS": 0.759,
     "J": 0.8126,
@@ -378,24 +415,27 @@
     "MY": 0.8481,
     "N": 0.7747,
     "NAME": 0.8292,
-    "NO": 0.8398,
+    "NO": 0.6259,
     "O": 0.8482,
     "P": 0.8494,
-    "PLEASE": 0.8303,
+    "PLEASE": 0.8286,
     "Q": 0.25,
     "R": 0.8496,
     "S": 0.8498,
     "SORRY": 0.3976,
+    "STOP": 0.6803,
     "T": 0.8449,
     "THANK YOU": 0.8493,
     "U": 0.8487,
     "V": 0.8494,
     "W": 0.8495,
     "WATER": 0.8479,
+    "WHERE": 0.4663,
+    "WHO": 0.7893,
     "X": 0.8491,
     "Y": 0.8284,
     "YES": 0.4632,
     "Z": 0.8439
   },
-  "trained_at": "2026-12-16T12:07:05.063720+00:00"
+  "trained_at": "2026-12-16T17:08:12.983509+00:00"
 }
